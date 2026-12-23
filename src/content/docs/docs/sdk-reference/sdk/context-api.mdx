@@ -108,16 +108,7 @@ logger.info(f"Executing for {context.org_name}")
 
 ### is_global_scope
 
-Check if executing in global (platform-wide) scope.
-
-```python
-if context.is_global_scope:
-    # Platform-level operation
-    pass
-else:
-    # Organization-level operation
-    pass
-```
+Returns whether the original execution started in global scope. Calling `set_scope()` leaves this flag unchanged. Use `context.org_id` for the current organization selection and let the API enforce permissions on each operation.
 
 ## Organization Object
 
@@ -212,23 +203,15 @@ async def example():
 ```
   </TabItem>
 
-  <TabItem label="Global vs Org" icon="world">
+  <TabItem label="Explicit global write" icon="world">
+Use `scope="global"` to update a shared default regardless of the current organization selection. The call requires permission to write global configuration.
+
 ```python
-from bifrost import workflow, context
+from bifrost import config, workflow
 
-@workflow(name="flexible_query")
-async def flexible_query():
-    if context.is_global_scope:
-        # Platform admin viewing all data
-        results = await db.query("SELECT * FROM resources")
-    else:
-        # Organization user viewing their data
-        results = await db.query(
-            "SELECT * FROM resources WHERE org_id = ?",
-            context.org_id
-        )
-
-    return {"results": results}
+@workflow(name="set_retry_default")
+async def set_retry_default():
+    await config.set("max_retries", 3, scope="global")
 ```
   </TabItem>
 

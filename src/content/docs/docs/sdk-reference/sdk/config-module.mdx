@@ -70,8 +70,8 @@ async def set(
 #### Example
 
 ```python
-# Regular value
-await config.set("max_retries", 3)
+# Shared default
+await config.set("max_retries", 3, scope="global")
 
 # Secret value (encrypted at rest)
 await config.set("api_secret", "sk-xxx", is_secret=True)
