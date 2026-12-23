@@ -11,7 +11,7 @@ An organization is the tenant boundary in Bifrost. As an MSP, you run one platfo
 
 ## The provider organization
 
-One organization is marked as the **provider** — your own MSP. It is created automatically, cannot be disabled or deleted, and is highlighted with a star. Members of the provider organization can resolve and manage resources across every customer organization, which is how platform-wide automations and shared integrations work.
+One organization is marked as the **provider** — your own MSP. It is created automatically, cannot be disabled or deleted, and is highlighted with a star. Provider membership alone grants no cross-organization access. The user must have access to the target organization and permission for the operation.
 
 <Aside type="note">
 	The provider flag is immutable. Everything else about an organization — name, domain, active status — can be edited after creation.
@@ -19,12 +19,9 @@ One organization is marked as the **provider** — your own MSP. It is created a
 
 ## Scope cascade
 
-Every scoped resource resolves against the active organization first, then falls back to the global scope:
+For workflow configuration, a value in the selected organization overrides a global default with the same key. If the organization has no override, the workflow can use the shared default.
 
--   **Organization** (`organization_id = UUID`) — visible only inside that one organization.
--   **Global** (`organization_id = None`) — visible to every organization as a shared default.
-
-A customer-specific OAuth connection or config overrides the global one of the same name when a workflow runs in that organization's context. See [Scopes: Global vs Organization](/docs/core-concepts/scopes/) for how this resolution works in workflow code.
+Lookup rules vary by resource and operation. For example, listing tables can return both organization and global tables. Check the target before writing. See [Scopes: Global vs Organization](/docs/core-concepts/scopes/) for SDK examples.
 
 ## Email-domain auto-provisioning
 

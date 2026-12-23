@@ -177,23 +177,13 @@ Click a status to see how many connections are connected, failed, or in another 
 
 Integrations support per-organization OAuth tokens:
 
--   Each org can have its own Microsoft Graph connection
--   Workflows automatically use the executing org's credentials
--   Falls back to integration-level defaults if no org-specific token
-
-```python
-# Automatically uses the right token for the current org
-integration = await integrations.get("Microsoft_Graph")
-token = integration.oauth.access_token
-```
-
-You can also specify the organization:
+`integrations.get()` uses the current execution scope to resolve the connection. Pass an organization UUID for a single lookup if you have access to that organization.
 
 ```python
 # Access a specific organization's integration
-integration = await integrations.get("Microsoft_Graph", org_id="org-123")
+integration = await integrations.get("Microsoft_Graph", scope="org-uuid-here")
 
-# Access platform-level integration defaults (no org mapping)
+# Use the current execution scope, just as when scope is omitted
 integration = await integrations.get("Microsoft_Graph", scope=None)
 ```
 

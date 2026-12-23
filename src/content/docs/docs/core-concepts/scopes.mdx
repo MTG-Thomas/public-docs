@@ -3,24 +3,21 @@ title: "Scopes: Global vs Organization"
 description: "Understanding scope in Bifrost: what makes data global vs organization-specific"
 ---
 
-import { Steps, Aside } from "@astrojs/starlight/components";
+import { Aside } from "@astrojs/starlight/components";
 
-Scope determines whether a resource is shared across the entire platform (global) or belongs to a specific organization.
+Scope identifies which organization owns a resource or whether it is global. Access also depends on the caller’s permissions.
 
 Configs marked `secret` are encrypted at rest but follow the same scope cascade as any other config — see [Storing Sensitive Config Values](/docs/how-to-guides/integrations/secrets-management/) for usage details.
 
 ## Understanding Scope
 
-Resources in Bifrost exist at two levels:
+For resources with an organization ID, there are two levels.
 
--   **Global** (`organization_id = None`) - Available to all organizations on the platform
--   **Organization** (`organization_id = UUID`) - Specific to one organization, isolated from others
+-   **Global** (`organization_id = None`) — Can supply shared defaults across organizations
+-   **Organization** (`organization_id = UUID`) — Belongs to one organization
 
 <Aside type="tip">
-    Most resources you work with will be globally scoped so you can maximize
-    reusability. Scope things to organizations that are truly specific to that
-    organization, like automations or forms you're developing specifically for
-    them.
+    Use a global default for a setting shared across organizations. Keep customer-specific settings and credentials in their organization.
 </Aside>
 
 ### OAuth Connections
@@ -28,9 +25,7 @@ Resources in Bifrost exist at two levels:
 Each organization can have its own OAuth connections with its own credentials:
 
 ```python
-# Your organization's Microsoft Graph connection
-# Uses YOUR Entra ID app credentials
-# Not visible to other organizations
+# Look up the connection for the current execution scope.
 integration = await integrations.get("microsoft-graph")
 if integration and integration.oauth:
     access_token = integration.oauth.access_token
@@ -54,35 +49,11 @@ department = await config.get("default_department")
 
 ## How Scope Works in Your Workflows
 
-When you access resources in a workflow, Bifrost automatically uses your organization's context:
-
-```python
-from bifrost import workflow, integrations, config
-
-@workflow(name="example")
-async def example():
-    # Uses YOUR organization's OAuth connection
-    integration = await integrations.get("microsoft-graph")
-    if integration and integration.oauth:
-        access_token = integration.oauth.access_token
-
-    # Gets YOUR organization's config
-    timezone = await config.get("timezone")
-```
-
-<Steps>
-
-1. **Your workflow executes** in the caller's context
-
-2. **All resources are automatically scoped** to their organization
-
-3. **Data is isolated** - your workflow ultimately decides what to do based on this information
-
-</Steps>
+Scope-aware SDK calls use the workflow’s current selection. Check `context.org_id` to see which organization is selected.
 
 ### Scope Resolution (Cascade)
 
-When the SDK resolves a resource (config, table, integration mapping, etc.), it walks the cascade in this order:
+When a workflow calls `config.get()` for an organization, the server checks that organization first. If the key is missing, a global default can supply the value.
 
 ```text
         SDK call (e.g. config.get("smtp_server"))
@@ -109,67 +80,22 @@ When the SDK resolves a resource (config, table, integration mapping, etc.), it 
                     use global value      3. None / default
 ```
 
-In short:
-
-1. **Organization-level** — Your organization's specific resource
-2. **Global-level** — Platform-wide fallback (if exists)
-3. **Not found** — Returns `None` or default value
-
-If your org has a resource with the same name as a global one, **your org's version takes precedence** and the global one is shadowed. Other orgs still see the global version.
-
-This cascade applies identically for both **reads and writes**. If your org doesn't have a table called "Users" but a global one exists, reading from and writing to "Users" both target the global table. If your org has its own "Users" table, all operations target the org-scoped one instead.
-
-**Example:**
-
-```python
-# Looking for config value "smtp_server"
-smtp = await config.get("smtp_server")
-
-# 1. Check: Does my org have "smtp_server"? -> Yes, use it
-# 2. (If not found) Check: Is there a global "smtp_server"? -> Use it as fallback
-# 3. (If still not found) Return None or default value
-```
-
-This cascade applies uniformly to workflows, forms, agents, apps, tables, integration mappings, knowledge entries, and data providers.
+Lookup rules depend on the operation. For example, `tables.list()` can include both organization and global tables. Check the table’s `organization_id` and use its UUID when you need to address a specific table. Access to a shared default does not by itself authorize changes to that resource.
 
 ## The `scope` Parameter
 
-Most SDK methods accept an optional `scope` parameter. In practice, **you rarely need it** — the cascade handles everything automatically.
-
-### Default behavior (omit `scope`)
+In the Python SDK, calls that resolve the current scope treat an omitted `scope` and `scope=None` the same way. Examples include `config.get()`, `config.set()`, `tables.query()`, `integrations.get()` and `knowledge.store()`. If the workflow is running for Acme, both calls below look up Acme’s timezone.
 
 ```python
-# These all use your execution context's org, with global fallback
-data = await tables.query("customers")
-cfg = await config.get("api_key")
-integration = await integrations.get("HaloPSA")
+timezone = await config.get("timezone")
+same_timezone = await config.get("timezone", scope=None)
 ```
 
-### Scope overrides
+Pass an organization UUID to select a target for one call. For an explicit global config lookup, use `config.get("timezone", scope="global")`. The API checks access to the target and permission for the operation. See [Organization Scoping](/docs/sdk-reference/sdk/config-module/#organization-scoping) for how config writes work.
 
-The `scope` parameter accepts an **org UUID** or **`None`**:
+## Cross-Organization Access
 
-| Value | Meaning |
-|-------|---------|
-| *(omitted)* | Use execution context org + global cascade (default) |
-| `None` | Target global scope directly (no org) |
-| `"org-uuid"` | Target a specific org (provider orgs only) |
-
-<Aside type="caution">
-**There is no `scope="global"` string.** Global scope is represented by `None`. Passing `scope="global"` will raise a `PermissionError`.
-</Aside>
-
-```python
-# Target global scope directly (bypasses cascade)
-await tables.create("shared_lookups", scope=None)
-
-# Target a specific org (provider orgs only)
-await config.get("timezone", scope="org-uuid-here")
-```
-
-## Cross-Organization Access (Provider Orgs)
-
-Provider organizations can access other organizations' scoped resources using `context.set_scope()`. This is useful for admin workflows that manage multiple tenants.
+Use `context.set_scope()` when several calls need the same organization. Clear the override in `finally` to restore the original execution scope even if a call fails. `integrations.list_mappings()` lists the mappings the caller can read and ignores `scope`.
 
 ```python
 from bifrost import workflow, context, integrations
@@ -177,25 +103,13 @@ from bifrost import workflow, context, integrations
 @workflow(name="sync_all_tenants")
 async def sync_all_tenants():
     mappings = await integrations.list_mappings("Microsoft Graph")
-    for mapping in mappings:
-        # Switch to the managed org's scope
+    for mapping in mappings or []:
+        if mapping.organization_id is None:
+            continue
         context.set_scope(mapping.organization_id)
-
-        # All SDK calls now target that org
-        graph = await integrations.get("Microsoft Graph")
-        # ... sync data for this org
-
-    # Reset to original scope
-    context.set_scope(None)
+        try:
+            graph = await integrations.get("Microsoft Graph")
+            # Use this organization’s connection for the sync.
+        finally:
+            context.set_scope(None)
 ```
-
-<Aside type="caution">
-Managed (non-provider) organizations are locked to their own scope and cannot use `set_scope()` to target other orgs. This prevents tenants from accessing each other's data.
-</Aside>
-
-## TL;DR
-
--   Put resources like configs, forms and OAUTH connections in global or a specific organization
--   The Bifrost SDK will automatically pull organization-specific things like configs first and fallback on global — for both reads and writes
--   You almost never need the `scope` parameter — cascade handles it. When you do need it, use `None` for global or an org UUID for a specific org
--   It's on you as the workflow developer to decide HOW to use context in the workflow, but the SDK will scope resources appropriately for you if you put them in the right place
