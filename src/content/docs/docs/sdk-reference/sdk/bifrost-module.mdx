@@ -602,26 +602,26 @@ Workflow metadata, execution status, and fire-and-forget execution.
 
 | Function | Parameters | Returns | Description |
 |----------|-----------|---------|-------------|
-| `list()` | - | list[WorkflowMetadata] | List all workflows |
+| `list()` | - | list[WorkflowMetadata] | List workflows visible to the caller |
 | `get(execution_id)` | execution_id: str | WorkflowExecution | Get execution details |
-| `execute(workflow_name, params)` | workflow_name: str, params: dict | str | Execute a workflow asynchronously, returns execution ID |
+| `execute(workflow, input_data=None)` | `workflow` is a UUID or `path::function_name` reference. `input_data` is an optional dictionary. | str | Start a workflow and return its execution ID |
+
+`execute()` also accepts the keyword-only options `org_id`, `run_as`, `solution`, `scheduled_at` and `delay_seconds`. To schedule a run, use either a future timezone-aware `scheduled_at` or a positive `delay_seconds` value. Choose one and keep the delay within one year.
 
 **Example**:
 
 ```python
 from bifrost import workflows
 
-# List all workflows
+# List accessible workflows
 wf_list = await workflows.list()
 for wf in wf_list:
     print(f"{wf.name}: {wf.description}")
-    if wf.schedule:
-        print(f"  Scheduled: {wf.schedule}")
 
 # Fire-and-forget execution
 execution_id = await workflows.execute(
-    "process_report",
-    params={"report_type": "weekly"}
+    "workflows/reports.py::process_report",
+    input_data={"report_type": "weekly"}
 )
 # Returns immediately with execution ID — does not wait for completion
 ```
@@ -759,19 +759,20 @@ class FormPublic(BaseModel):
 
 ### WorkflowMetadata
 
+Selected fields returned by `workflows.list()` include the following.
+
 ```python
 class WorkflowMetadata(BaseModel):
     id: str
     name: str
     description: str | None
-    category: str
+    category: str | None
     tags: list[str]
     execution_mode: str
-    timeout_seconds: int
-    schedule: str | None
+    timeout_seconds: int | None
     endpoint_enabled: bool
     is_tool: bool
-    time_saved: int
+    time_saved: int | None
 ```
 
 ### WorkflowExecution
@@ -781,9 +782,9 @@ class WorkflowExecution(BaseModel):
     execution_id: str
     workflow_name: str
     org_id: str | None
-    executed_by: str
+    executed_by: str | None
     status: str
-    input_data: dict
+    input_data: dict | None
     result: Any
     error_message: str | None
     duration_ms: int | None
