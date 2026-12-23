@@ -38,7 +38,7 @@ The `context` proxy provides identity, organization, and execution metadata. It'
 
 | Property | Type | Description | Example |
 |----------|------|-------------|---------|
-| `org_id` | str \| None | Organization ID (`None` for global scope) | `"org-456"` or `None` |
+| `org_id` | str \| None | Selected organization ID, including a `set_scope()` override | `"org-456"` or `None` |
 | `org_name` | str \| None | Organization name | `"Acme Corp"` |
 | `organization` | Organization \| None | Full organization object (`None` for global scope) | See Organization type |
 | `scope` | str | Raw scope identifier (use `org_id` instead) | `"org-456"` or `"GLOBAL"` |
@@ -73,7 +73,7 @@ The `context` proxy provides identity, organization, and execution metadata. It'
 
 | Method | Parameters | Returns | Description |
 |--------|-----------|---------|-------------|
-| `set_scope(org_id)` | org_id: str \| None | None | Override effective scope for all subsequent SDK calls. Pass an org UUID to target that org (provider orgs only). Pass `None` to reset to original scope. |
+| `set_scope(org_id)` | org_id: str \| None | None | Select an organization for subsequent scope-aware SDK calls. Pass `None` to reset to original scope. |
 
 :::note
 To read configuration values, use `bifrost.config.get()` instead of `context.get_config()` (which has been removed).
@@ -83,7 +83,7 @@ To read configuration values, use `bifrost.config.get()` instead of `context.get
 
 ### org_id
 
-Returns organization ID or None for global scope.
+Returns the selected organization ID, or `None` if no organization is selected.
 
 ```python
 org_id: str | None = context.org_id
@@ -128,7 +128,7 @@ When `context.organization` is not None:
 | `id` | str | Organization ID |
 | `name` | str | Display name |
 | `is_active` | bool | Organization is active |
-| `is_provider` | bool | Provider organization (can access other org scopes) |
+| `is_provider` | bool | Identifies the provider organization |
 
 ```python
 if context.organization:
@@ -138,26 +138,23 @@ if context.organization:
 
 ## Cross-Organization Scope
 
-Provider organizations can use `set_scope()` to target managed organizations for all subsequent SDK calls. Managed orgs are locked to their own scope.
+Use `set_scope()` when multiple calls need the same organization. To select an organization for just one operation, pass its UUID as `scope` on that call.
 
 ```python
-from bifrost import workflow, context, integrations
+from bifrost import workflow, context, integrations, config
 
 @workflow(name="provision_tenant")
 async def provision_tenant(target_org_id: str):
-    # Switch scope to the managed org
     context.set_scope(target_org_id)
-
-    # All SDK calls now target the managed org
-    graph = await integrations.get("Microsoft Graph")
-    cfg = await config.get("timezone")
-
-    # Reset to original scope
-    context.set_scope(None)
+    try:
+        graph = await integrations.get("Microsoft Graph")
+        cfg = await config.get("timezone")
+    finally:
+        context.set_scope(None)
 ```
 
 <Aside type="caution">
-Only provider organizations can call `set_scope()` with a different org ID. Non-provider orgs will receive a `PermissionError`.
+Check `context.org_id` for the current selection. `context.organization`, `context.org_name` and `context.is_global_scope` still describe the original execution. `set_scope(None)` clears the override. The API checks the caller’s organization access and permissions on each request.
 </Aside>
 
 ## Common Patterns
@@ -319,8 +316,7 @@ class ExecutionContext:
         return self.scope == "GLOBAL"
 
     def set_scope(self, org_id: str | None) -> None:
-        """Override effective scope for all subsequent SDK calls.
-        Only provider orgs can target a different org."""
+        """Select a scope for subsequent scope-aware calls. Pass None to reset."""
         ...
 ```
 
