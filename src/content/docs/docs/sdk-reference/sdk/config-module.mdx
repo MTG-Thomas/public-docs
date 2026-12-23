@@ -31,25 +31,18 @@ async def get(
 |-----------|------|-------------|
 | `key` | str | Configuration key |
 | `default` | Any | Default if key doesn't exist |
-| `scope` | str \| None | Organization scope (see below) |
-
-**Scope parameter:**
-- *(omitted)* (default): Use execution context's org, with automatic global fallback via cascade
-- Org UUID string: Target specific organization (provider orgs only)
-- `None` explicitly: Target global scope directly
-
-> **Note:** Targeting a specific org via UUID requires provider org context. Managed orgs can only access their own scope. Use `context.set_scope()` to override scope for all calls at once.
+| `scope` | str \| None | See [Organization Scoping](#organization-scoping) |
 
 #### Returns
 
-The configuration value, or `default` if not found. Secrets are automatically decrypted.
+The configuration value, or `default` if the key is missing. A permissions error still raises an exception.
 
 #### Example
 
 ```python
 api_key = await config.get("external_api_key")
 timeout = await config.get("request_timeout", default=30)
-org_setting = await config.get("other_org_key", scope="org-uuid-here")  # provider orgs only
+org_setting = await config.get("other_org_key", scope="org-uuid-here")
 ```
 
 ### config.set()
@@ -72,24 +65,16 @@ async def set(
 | `key` | str | Configuration key |
 | `value` | Any | Value to store (must be JSON-serializable) |
 | `is_secret` | bool | Encrypt the value at rest |
-| `scope` | str \| None | Organization scope (see below) |
-
-**Scope parameter:**
-- `None` (default): Use execution context's organization
-- Org UUID string: Target specific organization
-- `None` explicitly: Store at global/platform-level
+| `scope` | str \| None | See [Organization Scoping](#organization-scoping) |
 
 #### Example
 
 ```python
-# Regular value
-await config.set("max_retries", 3)
+# Shared default
+await config.set("max_retries", 3, scope="global")
 
 # Secret value (encrypted at rest)
 await config.set("api_secret", "sk-xxx", is_secret=True)
-
-# Global platform setting (scope=None targets global directly)
-await config.set("platform_feature", True, scope=None)
 ```
 
 ### config.list()
@@ -104,12 +89,7 @@ async def list(scope: str | None = None) -> ConfigData
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `scope` | str \| None | Organization scope (see below) |
-
-**Scope parameter:**
-- `None` (default): Use execution context's organization
-- Org UUID string: Target specific organization
-- `None` explicitly: List global/platform-level config only
+| `scope` | str \| None | See [Organization Scoping](#organization-scoping) |
 
 #### Returns
 
@@ -148,12 +128,7 @@ async def delete(key: str, scope: str | None = None) -> bool
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `key` | str | Configuration key to delete |
-| `scope` | str \| None | Organization scope (see below) |
-
-**Scope parameter:**
-- `None` (default): Use execution context's organization
-- Org UUID string: Target specific organization
-- `None` explicitly: Delete global/platform-level config
+| `scope` | str \| None | See [Organization Scoping](#organization-scoping) |
 
 #### Example
 
@@ -182,15 +157,14 @@ class ConfigData(BaseModel):
 
 Values stored with `is_secret=True`:
 - Are encrypted at rest in the database
-- Are automatically decrypted when retrieved via `config.get()`
-- Are masked in logs and UI displays
+- Require `secrets.read` for `config.get()` to return plaintext. Otherwise it returns a placeholder.
+- Appear as placeholders in `config.list()`
 
 ## Organization Scoping
 
-All config operations are scoped to an organization:
-- In workflows, scope is automatically set from execution context
-- For CLI/local development, specify scope explicitly or use default from credentials
-- Pass `scope=None` to target global scope directly, or just omit `scope` and let cascade handle it
+Omit `scope` or pass `None` to use the current execution scope. An organization UUID selects that organization for one call. To request global configuration explicitly, use `scope="global"`. The API checks access to the target and permission for the operation.
+
+For a workflow running in an organization, the server can return a global default when `config.get()` finds no organization value. Direct external users see only organization values. `config.set()` and `config.delete()` operate on the selected scope. For example, setting an organization value overrides the global default for that organization. Deleting the override leaves the global default in place.
 
 ## See Also
 

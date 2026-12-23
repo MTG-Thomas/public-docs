@@ -38,12 +38,7 @@ async def get(
 | `instance` | str \| None | Stable instance key. Omit to use the Default connection. |
 | `on_missing` | `"fail"` or `"default"` | A missing named instance returns a 404 by default. Use `"default"` to explicitly use Default if that instance key is absent. |
 
-**Scope parameter:**
-- *(omitted)* (default): Use execution context's org, with automatic global fallback via cascade
-- Org UUID string: Target specific organization (provider orgs only)
-- `None` explicitly: Target global scope directly (integration defaults only)
-
-> **Note:** Targeting a specific org via UUID requires provider org context. Managed orgs can only access their own scope. Use `context.set_scope()` to override scope for all calls at once.
+Omit `scope` or pass `None` to use the current execution scope. Pass an organization UUID to select that organization for the call, subject to authorization.
 
 Bifrost resolves organization mappings and configuration defaults within the selected instance. Permission, credential, and OAuth errors still propagate when `on_missing="default"`.
 
@@ -70,7 +65,7 @@ For setup steps, see [Add a Named Integration Instance](/docs/how-to-guides/inte
 
 ### integrations.list_mappings()
 
-List the organization mappings the caller can read for an integration instance. The optional `scope` argument is accepted for compatibility. Mapping methods use the Default connection when `instance` is omitted.
+List the organization mappings the caller can read for an integration instance. The SDK accepts `scope` for compatibility and ignores it here. Use `get_mapping()` for one organization. Mapping methods use the Default connection when `instance` is omitted.
 
 ```python
 async def list_mappings(
@@ -112,9 +107,7 @@ async def get_mapping(
 | `scope` | str \| None | Organization scope (see below) |
 | `entity_id` | str | External entity ID to filter by |
 
-**Scope parameter:**
-- `None` (default): Use execution context's organization
-- Org UUID string: Target specific organization
+Omit `scope` or pass `None` to use the current execution scope. Pass an organization UUID to select that organization for the call, subject to authorization.
 
 #### Example
 

@@ -38,12 +38,7 @@ async def store(
 | `metadata` | dict | Arbitrary metadata |
 | `scope` | str \| None | Organization scope (see below) |
 
-**Scope parameter:**
-- *(omitted)* (default): Use execution context's org, with automatic global fallback via cascade
-- Org UUID string: Target specific organization (provider orgs only)
-- `None` explicitly: Target global scope directly (visible to all orgs)
-
-> **Note:** Targeting a specific org via UUID requires provider org context. Managed orgs can only access their own scope. Use `context.set_scope()` to override scope for all calls at once.
+Omit `scope` or pass `None` to use the current execution scope. Pass an organization UUID to select that organization for the call, subject to authorization.
 
 #### Returns
 
@@ -282,14 +277,9 @@ class NamespaceInfo(BaseModel):
 
 ## Scopes
 
-Documents can be scoped:
+`knowledge.store()` uses the selected organization when you omit `scope` or pass `None`. Use an authorized organization UUID to target a different organization for one call.
 
-| Scope | Description |
-|-------|-------------|
-| `org` | Only visible to the storing organization (default) |
-| `global` | Visible to all organizations |
-
-Search returns both global and org-specific documents automatically when `fallback=True`.
+By default, `knowledge.search()` includes matching global documents alongside organization results. Pass `fallback=False` to exclude global fallback from an organization search.
 
 ## See Also
 
