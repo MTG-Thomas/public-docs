@@ -97,15 +97,15 @@ for ns in namespaces:
 Documents can be global or organization-specific:
 
 ```python
-# Global scope (all orgs can search)
-await knowledge.store(content, namespace="global-policies", scope=None)
+# Use the current execution scope
+await knowledge.store(content, namespace="policies", scope=None)
 
-# Org-specific (default - only that org sees it)
-await knowledge.store(content, namespace="org-policies", org_id="org-123")
+# Target an organization you have permission to write to
+await knowledge.store(content, namespace="org-policies", scope="org-uuid-here")
 ```
 
 <Aside type="note">
-Search automatically includes both global and org-specific documents for the current organization.
+Organization searches include global matches by default. Pass `fallback=False` to `knowledge.search()` to turn off that fallback.
 </Aside>
 
 ## Using with AI Completions
