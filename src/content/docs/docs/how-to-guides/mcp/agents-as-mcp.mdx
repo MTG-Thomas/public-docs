@@ -5,7 +5,7 @@ description: Expose a single agent's tool surface as its own MCP endpoint so ext
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-The root Bifrost MCP server is a discovery and dispatch gateway: it exposes four stable tools that find an agent, load its instructions, inspect a tool schema, and execute the selected capability. Sometimes you want a fixed native tool list instead. Bifrost supports that through per-agent MCP endpoints.
+The root Bifrost MCP server (`/mcp`) lets clients search accessible agents and tools, load instructions and schemas, and execute a selected capability. Use a per-agent endpoint to show one agent’s native tools directly in the client.
 
 ## What this gives you
 
