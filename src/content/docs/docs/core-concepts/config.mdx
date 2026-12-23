@@ -57,10 +57,13 @@ rg -n "config.get\(.halo_base_url.\)" workflows/
 Create, edit, and delete entries from the **Configuration** page, or use the CLI. Before running these Bash commands, set `ORG_UUID` to the target organization’s UUID. The two `set` commands write a global default and an organization override for the same key.
 
 ```bash
-: "${ORG_UUID:?Set ORG_UUID to the target organization UUID}"
-bifrost configs set ticket_sla_hours --value 8 --type int --global
-bifrost configs set ticket_sla_hours --value 4 --type int --org "$ORG_UUID"
-bifrost configs list
+if [[ -n "${ORG_UUID:-}" ]]; then
+    bifrost configs set ticket_sla_hours --value 8 --type int --global &&
+        bifrost configs set ticket_sla_hours --value 4 --type int --org "$ORG_UUID" &&
+        bifrost configs list
+else
+    printf '%s\n' 'Set ORG_UUID to the target organization UUID.' >&2
+fi
 ```
 
 Platform admins can also **Export** selected keys and **Import** them into another environment from the same page.
