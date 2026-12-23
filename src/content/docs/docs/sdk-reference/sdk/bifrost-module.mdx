@@ -606,7 +606,7 @@ Workflow metadata, execution status, and fire-and-forget execution.
 | `get(execution_id)` | execution_id: str | WorkflowExecution | Get execution details |
 | `execute(workflow, input_data=None)` | `workflow` is a UUID or `path::function_name` reference. `input_data` is an optional dictionary. | str | Start a workflow and return its execution ID |
 
-`execute()` also accepts the keyword-only options `org_id`, `run_as`, `solution`, `scheduled_at` and `delay_seconds`. To schedule a run, use either a future timezone-aware `scheduled_at` or a positive `delay_seconds` value. Choose one and keep the delay within one year.
+`execute()` also accepts the keyword-only options `org_id`, `run_as`, `solution`, `scheduled_at` and `delay_seconds`. To schedule a run, use either a future timezone-aware `scheduled_at` or a positive `delay_seconds` value. Both options can schedule a run up to one year ahead.
 
 **Example**:
 

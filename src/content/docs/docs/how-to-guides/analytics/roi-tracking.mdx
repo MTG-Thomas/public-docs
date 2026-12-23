@@ -87,13 +87,13 @@ Focus `time_saved` on workflows that replace significant manual effort:
 
 ## API Access
 
-Use `workflows.list()` to inspect the configured minutes saved per run. `workflows.get()` takes an execution ID and returns the details of that run.
+Use `workflows.list()` to inspect the minutes saved per run. The list reports `time_saved` as `0` for both an unset value and an explicitly configured zero. `workflows.get()` takes an execution ID and returns the details of that run.
 
 ```python
 from bifrost import workflows
 
 for workflow in await workflows.list():
-    if workflow.name == "onboard_user" and workflow.time_saved is not None:
+    if workflow.name == "onboard_user":
         print(workflow.id, workflow.time_saved, "minutes per run")
 ```
 
