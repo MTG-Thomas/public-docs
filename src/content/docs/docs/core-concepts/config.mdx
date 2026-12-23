@@ -17,16 +17,16 @@ Each entry has a type that controls how the value is stored and rendered:
 -   **int** — a whole number, such as an SLA threshold in hours.
 -   **bool** — `true` or `false`, for feature flags.
 -   **json** — a structured object or array, for grouped defaults.
--   **secret** — an encrypted value (API keys, client secrets). Secret values are masked in the table and returned as `[SECRET]` in list responses; only workflow execution decrypts them.
+-   **secret** — an encrypted value (API keys, client secrets). The table and config lists mask secret values. Reading plaintext with `config.get()` requires `secrets.read`.
 
 ## Global vs organization scope
 
-A config is either **Global** (shared across every organization) or **org-scoped** (belongs to one organization). When a workflow runs, an org-scoped value of the same key overrides the global one. This is the same cascade every scoped resource follows — see [Scopes: Global vs Organization](/docs/core-concepts/scopes/) for how resolution works in workflow code.
+A config is either **Global** (a shared default) or **org-scoped** (belongs to one organization). When a workflow runs, an org-scoped value of the same key overrides the global one. See [Scopes: Global vs Organization](/docs/core-concepts/scopes/) for lookup rules.
 
-In the example above, `ticket_sla_hours` is `8` globally but `4` for Acme — Acme's workflows see `4`, everyone else sees `8`.
+In the example above, `ticket_sla_hours` is `8` globally but `4` for Acme — Acme’s workflows see `4`. Workflows in organizations without an override can use the default of `8`.
 
 <Aside type="note">
-	Platform admins see all organizations' configs and can filter by organization. Members of a single organization see only that organization's configs plus the global defaults.
+	The configuration list depends on which organizations you can access and where you have permission to read configuration.
 </Aside>
 
 ## Integration-managed configs
@@ -54,12 +54,16 @@ rg -n "config.get\(.halo_base_url.\)" workflows/
 
 ## Managing configuration
 
-Create, edit, and delete entries from the **Configuration** page, or script the same operations with the CLI:
+Create, edit, and delete entries from the **Configuration** page, or use the CLI. Before running these Bash commands, set `ORG_UUID` to the target organization’s UUID. The two `set` commands write a global default and an organization override for the same key.
 
 ```bash
-bifrost config set halo_base_url --value "https://acme.halopsa.com" --type string --global
-bifrost config set ticket_sla_hours --value 4 --type int --org <org-uuid>
-bifrost config list
+if [[ -n "${ORG_UUID:-}" ]]; then
+    bifrost configs set ticket_sla_hours --value 8 --type int --global &&
+        bifrost configs set ticket_sla_hours --value 4 --type int --org "$ORG_UUID" &&
+        bifrost configs list
+else
+    printf '%s\n' 'Set ORG_UUID to the target organization UUID.' >&2
+fi
 ```
 
 Platform admins can also **Export** selected keys and **Import** them into another environment from the same page.

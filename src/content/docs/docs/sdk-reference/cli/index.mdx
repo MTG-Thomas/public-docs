@@ -50,6 +50,24 @@ Watch only syncs code (`apps/`, `workflows/*.py`); it does not push `.bifrost/` 
 | `bifrost workflows list-orphaned` | List workflows whose backing file or function is missing. | `bifrost workflows list-orphaned` |
 | `bifrost workflows replace <ref> --path <file> --function-name <name> [--allow-type-change]` | Repoint an orphaned workflow at a new file/function. | `bifrost workflows replace billing.run --path workflows/billing-v2.py --function-name run` |
 
+## Services
+
+Use `bifrost services` to inspect supervised services. Definitions come from `@service` workflows. Use the service definition UUID or source workflow name as the reference. If a name matches multiple services, use the UUID from the list.
+
+| Command | Description | Example |
+|---|---|---|
+| `bifrost services list` | List services with `--limit` and `--offset` | `bifrost services list --limit 10` |
+| `bifrost services get <ref>` | Show one service by UUID or workflow name | `bifrost services get sync_invoices` |
+| `bifrost services attempts <ref>` | Inspect attempts with `--limit` and `--offset` | `bifrost services attempts sync_invoices --limit 10` |
+| `bifrost services logs <ref>` | Read logs. Filter by `--attempt-id` or repeat `--level` to include multiple levels. | `bifrost services logs sync_invoices --limit 10` |
+
+For older logs, pass the previous page’s `--continuation-token`. Use `--start-date` and `--end-date` for a time range, or `--order chronological` or `--order newest_first` for display order.
+
+Inspection requires organization access and `platform.read`. Use `get` to confirm the service identity. Changes require a separate `platform.readwrite` check.
+
+- `bifrost services update <ref>` changes only the policy fields you supply.
+- `bifrost services start <ref>`, `stop <ref>`, `restart <ref>`, `enable <ref>` and `disable <ref>` act immediately without prompting.
+
 ## Forms
 
 | Command | Description | Example |
@@ -100,8 +118,8 @@ Use singular `bifrost app` for the local lifecycle of an independent V2 App repo
 |---------|-------------|---------|
 | `bifrost configs list` | List configuration entries. | `bifrost configs list` |
 | `bifrost configs get <ref>` | Show one entry by UUID or key. | `bifrost configs get external_api_key` |
-| `bifrost configs set <key> --value <val> [--organization <ref>] [--type secret\|string\|...]` | Idempotent upsert by `(key, organization)`. | `bifrost configs set api_key --value secret123 --type secret` |
-| `bifrost configs create --key ... --value ... [--type ...] [--organization ...]` | Create a new config row. | `bifrost configs create --key region --value us-east-1` |
+| `bifrost configs set <key> --value <val> [--org <ref>\|--global] [--type ...]` | Set a value. Use an explicit target to match both key and scope. Without one, a single visible match by key can be updated. | `bifrost configs set ticket_sla_hours --value 8 --type int --global` |
+| `bifrost configs create --key ... --value ... [--type ...] [--org <ref>\|--global]` | Create a new config row. `--organization` is an alias for `--org`. | `bifrost configs create --key region --value us-east-1` |
 | `bifrost configs update <ref> [--value ...] [--type ...] [--description ...]` | Update existing config. Omitted `--value` preserves the stored value. | `bifrost configs update region --value us-west-2` |
 | `bifrost configs delete <ref> [--confirm]` | Delete a config. `--confirm` required for `secret` type. | `bifrost configs delete api_key --confirm` |
 
