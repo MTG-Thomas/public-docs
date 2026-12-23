@@ -499,24 +499,18 @@ export default function CustomersPage() {
 
 ## Building Apps via MCP
 
-Connect to the root `/mcp` endpoint and use the agent gateway:
-
-1. Call `bifrost_find_agents` with the app you want to build.
-2. Load an app-building agent with `bifrost_get_agent` and follow its live instructions.
-3. Before each operation, inspect the selected tool with `bifrost_get_tool_schema`.
-4. Run the operation with `bifrost_execute_tool`, keeping the same agent id and tool reference.
-5. Preview and test the draft before asking the agent to publish it. Publish only when the user explicitly requests it.
-
 ### Workflow
 
+Connect to `/mcp`. Call `bifrost_get_required_instructions` once at the start of each task. In the example below, replace the placeholders with the agent ID and tool reference from the search results and the arguments required by the schema.
+
 ```
-1. bifrost_find_agents(task="Build a customer dashboard app")
-2. bifrost_get_agent(agent_id=...)
-3. bifrost_get_tool_schema(agent_id=..., tool_ref=...)
-4. bifrost_execute_tool(agent_id=..., tool_ref=..., arguments={...})
-5. Repeat schema → execute for source edits and validation
-6. Preview, then publish only when requested
+bifrost_get_required_instructions()
+bifrost_search_capabilities(query="Build a customer dashboard app")
+bifrost_search_capabilities(agent_id=..., tool_ref=...)
+bifrost_execute_tool(agent_id=..., tool_ref=..., arguments={...})
 ```
+
+Before each edit or validation step, inspect the selected tool’s schema and follow the agent’s instructions. Pass matching arguments to `bifrost_execute_tool`. If the call returns an asynchronous receipt, check `bifrost_get_execution` with the returned `execution_id` before continuing. Preview and test the draft. Publish only when the user explicitly requests it.
 
 <Aside type="tip" title="Draft Mode">
 Apps are in draft mode until published. Users can preview and test before going live.

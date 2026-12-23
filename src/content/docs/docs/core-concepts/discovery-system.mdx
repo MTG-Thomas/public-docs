@@ -57,14 +57,16 @@ bifrost workflows register --path workflows/create_user.py --function-name creat
 
 ### MCP
 
-From the root `/mcp` endpoint, find and load an agent that can manage workflows, inspect its registration tool schema, then execute it through the gateway:
+At `/mcp`, call `bifrost_get_required_instructions` once per task. Search for an agent that can register workflows. Use the selected agent’s `id` as `agent_id` and the registration tool’s `tool_ref` from `matching_tools`. Replace the placeholders with those identifiers and the arguments required by the live schema. Execute only if the user authorized registration.
 
 ```
-bifrost_find_agents(query="register the create_user workflow")
-bifrost_get_agent(agent_id="...")
-bifrost_get_tool_schema(agent_id="...", tool_ref="...")
+bifrost_get_required_instructions()
+bifrost_search_capabilities(query="register the create_user workflow")
+bifrost_search_capabilities(agent_id="...", tool_ref="...")
 bifrost_execute_tool(agent_id="...", tool_ref="...", arguments={...})
 ```
+
+If registration returns an asynchronous receipt, check `bifrost_get_execution` with the returned `execution_id` before proceeding. Avoid submitting the registration twice.
 
 ## Preflight Validation
 
