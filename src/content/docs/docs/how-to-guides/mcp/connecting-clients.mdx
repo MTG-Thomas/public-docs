@@ -12,7 +12,7 @@ The general flow is the same for all of them:
 
 1. Tell the client the MCP server URL (`https://your-instance/mcp`).
 2. The client kicks off OAuth: it registers via `/register`, redirects you to Bifrost's login, and exchanges the code for a token.
-3. The client receives Bifrost's four gateway tools. Those tools discover only the agents and capabilities your roles allow.
+3. The client receives Bifrost's gateway tools. Those tools discover only the agents and capabilities your roles allow.
 
 Using a coding agent like Claude Code or Codex to build on Bifrost? Start with [AI-Assisted Development](/docs/how-to-guides/local-dev/ai-coding/), or watch the walkthrough:
 
@@ -115,14 +115,16 @@ When MCP is enabled, select the robot icon in the Bifrost header. The **Use Bifr
 
 ## What tools become available
 
-At the root `/mcp` URL, every client receives the same four tools: `bifrost_find_agents`, `bifrost_get_agent`, `bifrost_get_tool_schema`, and `bifrost_execute_tool`. The gateway uses the following controls when it discovers agents or dispatches a tool:
+At the root `/mcp` URL, the client lists gateway tools. Bifrost checks access during discovery and execution using the following controls.
 
 - The **Allowed / Blocked Tools** lists in **Settings → MCP**.
 - Your user's roles (the `roles` claim on the JWT).
 - Which agents have your roles in their access list.
 - Each accessible agent's workflow tools and `system_tools` configuration.
 
-The connected client's "list tools" command shows the four gateway tools. Use `bifrost_find_agents` and `bifrost_get_agent` to inspect the live, permission-filtered catalog. If you connect directly to `/mcp/{agent_id}`, the client's tool list instead contains that agent's native tools.
+At the start of each task, call `bifrost_get_required_instructions` once. Use `bifrost_search_capabilities` with a task description to find accessible tools. Choose an entry from `agents` and use its `id` as `agent_id`. If `complete` is false or no tool matches, search again with that `agent_id` and a narrower query. Pass the selected `agent_id` and a `tool_ref` from `matching_tools` to `bifrost_search_capabilities` to load the instructions and input schema.
+
+If you connect directly to `/mcp/{agent_id}`, the client's tool list contains that agent's approved native tools.
 
 ## Troubleshooting
 
