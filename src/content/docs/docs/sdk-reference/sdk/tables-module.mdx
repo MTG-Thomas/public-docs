@@ -248,7 +248,7 @@ async def query(
 | `after_document_id` | str | Start after this document ID. Use an empty string for the first page. |
 | `document_id_prefix` | str | Restrict results to IDs starting with this prefix. |
 | `document_ids` | list[str] | Match up to 1,000 IDs alongside other filters. An empty list matches nothing. Results follow query order. |
-| `skip_count` | bool | Skip the count query for a resolved table and return `total=-1`. |
+| `skip_count` | bool | Skip the count query for a readable table and return `total=-1`. If no read policy grants access, the result is empty with `total=0`. |
 | `solution` | str | Solution install UUID, slug or name for this call |
 
 #### Returns
@@ -451,11 +451,12 @@ For an explicit global lookup, use `await tables.list(scope="global")` if you ha
 
 ### Identifying a Table
 
-Check the table’s name and `organization_id` in `tables.list()` before using its UUID. The `app` parameter on `create()` and `list()` does not provide application isolation.
+Check the table’s name and `organization_id` in `tables.list()` before using its UUID. The list can include both organization and Global tables. Pass the selected table’s organization UUID as `scope`, or `"global"` when its `organization_id` is `None`. The `app` parameter on `create()` and `list()` does not provide application isolation.
 
 ```python
-async def read_page(table_uuid: str):
-    return await tables.query(table_uuid, limit=20)
+async def read_page(table_uuid: str, organization_id: str | None):
+    scope = "global" if organization_id is None else organization_id
+    return await tables.query(table_uuid, scope=scope, limit=20)
 ```
 
 ## See Also
