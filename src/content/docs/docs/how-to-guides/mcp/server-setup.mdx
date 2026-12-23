@@ -9,14 +9,20 @@ Bifrost ships with a built-in [Model Context Protocol](https://modelcontextproto
 
 ## What MCP exposes
 
-The root endpoint (`/mcp`) exposes four stable gateway tools:
+Use the following tools at the root endpoint (`/mcp`) to discover and run a capability.
 
-- `bifrost_find_agents` — find agents relevant to the user's task.
-- `bifrost_get_agent` — load the selected agent's live instructions and tool catalog.
-- `bifrost_get_tool_schema` — fetch the current input schema for one tool.
-- `bifrost_execute_tool` — run that tool through the selected agent's access boundary.
+- `bifrost_get_required_instructions` — call once at the start of each task, before any other Bifrost tool.
+- `bifrost_search_capabilities` — search accessible agents and their tools. Repeat with the selected `agent_id` and `tool_ref` to load instructions and the input schema.
+- `bifrost_execute_tool` — run a selected tool through the selected agent's access boundary.
+- `bifrost_get_execution` — if the response includes `async: true`, poll `bifrost_get_execution(execution_id="...")` with the returned ID until the run finishes. Running the original tool again can duplicate its effects.
 
-This keeps client configuration stable as workflows and system tools change. The connecting user's roles determine which agents discovery returns, and every schema lookup and execution re-checks access. A client that needs one fixed native tool surface can instead connect to `/mcp/{agent_id}`; that endpoint exposes only the selected agent's configured workflow and system tools.
+Search results can be partial. Use the selected entry’s `id` from `agents` as `agent_id` and take `tool_ref` from its `matching_tools` list. If an agent’s result is incomplete or lacks a matching tool, search again with its `agent_id` and a narrower query. Bifrost checks access again when loading a schema or executing a tool.
+
+Keep `discovery_scope="accessible"` unless the user explicitly asks to search across organizations. Setting it to `"all"` still respects the user’s roles and organization access.
+
+Check `supports_async` and `default_async` on the selected capability. Omit `async` to use the default. Delegations run asynchronously by default. Other tools normally run synchronously, but a long-running workflow can still return a receipt. Use `result_path`, `offset` and `limit` to read a page of results from `bifrost_get_execution` (default limit 20).
+
+To show a single agent’s approved native tools in the client, connect to `/mcp/{agent_id}`.
 
 ## Enable the MCP server
 
@@ -33,12 +39,12 @@ This keeps client configuration stable as workflows and system tools change. The
 </Steps>
 
 <Aside type="note">
-MCP no longer requires platform-admin to *connect*. Any authenticated user can receive the four gateway tools; agent discovery and dispatch then expose only the agents and underlying capabilities their roles grant. Admins still configure the global enable switch and tool allow/block lists.
+Connecting to MCP doesn’t require a platform admin role. Your roles determine which agents and capabilities you can use. Admins configure the global switch and tool allow/block lists.
 </Aside>
 
 ## Restrict the agent tool surface
 
-Use **Allowed Tools** and **Blocked Tools** to control which underlying tools agents can expose through MCP. The four root gateway tools remain available whenever MCP is enabled.
+Use **Allowed Tools** and **Blocked Tools** to control which underlying tools agents can expose through MCP.
 
 <Steps>
 
