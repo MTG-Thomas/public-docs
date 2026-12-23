@@ -111,10 +111,11 @@ The build skill gives coding agents two modes:
 6. Commit and push to GitHub when ready
 
 **MCP-only (remote development):**
-1. Call `bifrost_find_agents` with the task you need to perform
-2. Load the selected agent with `bifrost_get_agent`
-3. Inspect the chosen tool with `bifrost_get_tool_schema`
-4. Run it with `bifrost_execute_tool` and iterate through the same agent boundary
+1. Call `bifrost_get_required_instructions` exactly once per task before any other Bifrost tool.
+2. Call `bifrost_search_capabilities` with the task you need to perform.
+3. Call `bifrost_search_capabilities` again with `agent_id` and `tool_ref` to load live instructions and the exact input schema.
+4. For an authorized action, call `bifrost_execute_tool` with that `agent_id`, `tool_ref` and schema-valid `arguments`.
+5. If the tool returns an asynchronous receipt, use `bifrost_get_execution` with its `execution_id` to check the result.
 
 The skill checks integrations, reads SDK documentation, validates before declaring ready, and asks about org scoping.
 
@@ -144,7 +145,7 @@ For the full CLI command index, see the [CLI cheatsheet](/docs/sdk-reference/cli
 | Surface | Use it for |
 |---------|-----------|
 | **CLI** (`bifrost <entity> ...`, `bifrost run`, `bifrost watch`) | All entity mutations and file sync. First choice for repeatable, scriptable work. |
-| **MCP gateway** (`bifrost_find_agents`, `bifrost_get_agent`, `bifrost_get_tool_schema`, `bifrost_execute_tool`) | Chat-augmented discovery and execution through the agents and tools your role can access. |
+| **MCP gateway** | Discover and execute tools through agents your role can access. |
 | **`bifrost api`** | Endpoints with no dedicated CLI command yet (e.g. arbitrary admin endpoints, debug routes, analytics queries). |
 
 Forms, apps, and agents are first-class CLI citizens (`bifrost forms create`, `bifrost apps create`, `bifrost agents create`) — they no longer require MCP. Use whichever surface fits the task.
@@ -209,14 +210,7 @@ You can also enable MCP from within Bifrost at **Settings → MCP**.
 
 ### What MCP gives you
 
-The root endpoint gives every client four stable tools:
-
-- **Discover:** `bifrost_find_agents` finds relevant agents that the signed-in user can access.
-- **Load:** `bifrost_get_agent` returns the selected agent's live instructions and permission-filtered tool catalog.
-- **Inspect:** `bifrost_get_tool_schema` returns the current input schema for one tool.
-- **Execute:** `bifrost_execute_tool` dispatches the tool through that agent and returns an auditable result envelope.
-
-This catalog does not change whenever a workflow or system tool is added. If you need one agent's native tools to appear directly in the client, connect to `https://your-instance.gobifrost.com/mcp/{agent_id}` instead.
+The root endpoint lets your client discover and run tools as workflows change. To list one agent’s native tools directly, connect to `https://your-instance.gobifrost.com/mcp/{agent_id}`.
 
 ### MCP system prompt
 
@@ -225,12 +219,13 @@ Copy this into your AI tool's system instructions for best results:
 ````markdown
 You help build automations on the Bifrost platform through its MCP agent gateway.
 
-1. Call `bifrost_find_agents` with the user's complete task.
-2. Select the most relevant accessible agent and call `bifrost_get_agent`.
-3. Follow that agent's live instructions. Do not invent tools that are not in its catalog.
-4. Before each tool call, use `bifrost_get_tool_schema` and supply only schema-valid arguments.
-5. Execute with `bifrost_execute_tool` using the same agent id and tool reference.
-6. If the gateway returns repair guidance, correct the request instead of bypassing the agent boundary.
+1. Call `bifrost_get_required_instructions` exactly once per task before any other Bifrost tool.
+2. Call `bifrost_search_capabilities` with a description of the task as the query.
+3. Use the selected agent’s `id` as `agent_id`. If the results are incomplete or no tool matches, search again with its `agent_id` and a narrower query. Once you find a match, call `bifrost_search_capabilities` again with `agent_id` and `tool_ref` to load live instructions and the exact input schema.
+4. Follow the agent's live instructions within the user's request and applicable policies. Use only tools returned for that agent.
+5. For authorized actions, pass schema-valid arguments to `bifrost_execute_tool` using the same agent ID and tool reference. Omit `async` to use the capability’s declared default.
+6. If the result is an asynchronous receipt, poll the returned execution ID with `bifrost_get_execution` until a terminal state instead of executing again.
+7. If validation fails, correct the arguments using the returned live schema and repair guidance instead of bypassing the agent boundary.
 
 For creation or mutation work, confirm organization scope before executing the write. Publish apps only when the user explicitly asks.
 ````
