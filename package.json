@@ -36,6 +36,8 @@
   "private": true,
   "description": "Public product documentation for Bifrost",
   "overrides": {
+    "hast-util-from-html": "^2.1.0",
+    "hast-util-raw": "^9.2.2",
     "postcss-selector-parser": "^6.1.5"
   }
 }
