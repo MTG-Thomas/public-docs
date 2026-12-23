@@ -3,7 +3,7 @@ title: Tables Module
 description: SDK reference for table and document storage
 ---
 
-The `tables` module provides document-oriented data storage with JSONB support, similar to Dataverse or MongoDB. Tables can be scoped to organizations, applications, or globally.
+The `tables` module provides document-oriented data storage with JSONB support, similar to Dataverse or MongoDB. Tables can belong to an organization or be global.
 
 ## Import
 
@@ -34,31 +34,25 @@ async def create(
 | `name` | str | Table name (lowercase, underscores allowed, must start with letter) |
 | `description` | str | Optional table description |
 | `table_schema` | dict | Optional JSON Schema for validation hints |
-| `scope` | str \| None | Omit for context org (cascade), `None` for global, UUID for specific org (provider only) |
-| `app` | str | Application UUID to scope table to an app |
+| `scope` | str \| None | Use the current scope (default), an organization UUID or `"global"`. |
+| `app` | str | Accepted by the SDK. The API ignores this argument when creating a table. |
 
-> **Note:** Targeting a specific org via UUID requires provider org context. Managed orgs can only access their own scope. Use `context.set_scope()` to override scope for all calls at once.
+> Solution executions must declare tables in the Solution manifest. They cannot create tables at runtime.
 
 #### Returns
 
-`TableInfo` with table metadata including `id`, `name`, `organization_id`, `application_id`.
+`TableInfo` with table metadata including `id`, `name`, `organization_id`.
 
 #### Example
 
 ```python
-# Create org-scoped table
+# Create a table in the current scope
 customers = await tables.create("customers", description="Customer records")
-
-# Create app-scoped table
-app_data = await tables.create("app_settings", app="app-uuid-here")
-
-# Create global table (scope=None targets global directly)
-shared = await tables.create("shared_lookups", scope=None)
 ```
 
 ### tables.list()
 
-List all tables in the current scope.
+List accessible table metadata. Organization results can include global tables. Row policies still apply to document reads.
 
 ```python
 async def list(
@@ -71,39 +65,36 @@ async def list(
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `scope` | str \| None | Omit for context org (includes global via cascade), `None` for global only, UUID for specific org |
-| `app` | str | Filter by application UUID |
+| `scope` | str \| None | Use the current scope (default), an organization UUID or `"global"`. |
+| `app` | str | Accepted by the SDK. The API does not filter tables by application. |
 
 #### Example
 
 ```python
-# List all accessible tables
-all_tables = await tables.list()
-
-# List only app-specific tables
-app_tables = await tables.list(app="app-uuid-here")
+for table in await tables.list():
+    print(table.id, table.name, table.organization_id)
 ```
 
 ### tables.delete()
 
-Delete a table and all its documents.
+Delete a table and all its documents. Pass the table UUID from `tables.list()`.
 
 ```python
 async def delete(
-    name: str,
-    scope: str | None = None,
-    app: str | None = None,
+    table_id: str,
 ) -> bool
 ```
 
 #### Returns
 
-`True` if deleted, `False` if table not found.
+Returns `True` on success. A missing table raises an HTTP error.
 
 #### Example
 
 ```python
-deleted = await tables.delete("old_customers")
+# Supply the UUID you verified in the list above.
+async def delete_table(table_uuid: str) -> bool:
+    return await tables.delete(table_id=table_uuid)
 ```
 
 ## Document Operations
@@ -116,8 +107,10 @@ Insert a document into a table.
 async def insert(
     table: str,
     data: dict[str, Any],
+    id: str | None = None,
     scope: str | None = None,
-    app: str | None = None,
+    created_by: str | None = None,
+    solution: str | None = None,
 ) -> DocumentData
 ```
 
@@ -125,10 +118,12 @@ async def insert(
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `table` | str | Table name |
+| `table` | str | Table name or UUID |
 | `data` | dict | Document data (any JSON-serializable dict) |
-| `scope` | str | Organization scope |
-| `app` | str | Application UUID |
+| `scope` | str \| None | See [Scoping](#scoping). |
+| `id` | str | Document ID. Omit to generate a UUID. |
+| `created_by` | str | Overriding attribution requires `tableattribution.readwrite` in the table’s organization. |
+| `solution` | str | Target Solution for this call |
 
 #### Returns
 
@@ -148,14 +143,14 @@ print(f"Created document: {doc.id}")
 
 ### tables.get()
 
-Get a document by ID.
+Get a document by ID. Use `solution` to select a Solution for this call.
 
 ```python
 async def get(
     table: str,
     doc_id: str,
     scope: str | None = None,
-    app: str | None = None,
+    solution: str | None = None,
 ) -> DocumentData | None
 ```
 
@@ -181,7 +176,7 @@ async def update(
     doc_id: str,
     data: dict[str, Any],
     scope: str | None = None,
-    app: str | None = None,
+    updated_by: str | None = None,
 ) -> DocumentData | None
 ```
 
@@ -189,9 +184,11 @@ async def update(
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `table` | str | Table name |
-| `doc_id` | str | Document UUID |
+| `table` | str | Table name or UUID |
+| `doc_id` | str | Document ID |
 | `data` | dict | Fields to update (merged with existing data) |
+| `scope` | str \| None | See [Scoping](#scoping). |
+| `updated_by` | str | Overriding attribution requires `tableattribution.readwrite` in the table’s organization. |
 
 #### Example
 
@@ -209,7 +206,6 @@ async def delete_document(
     table: str,
     doc_id: str,
     scope: str | None = None,
-    app: str | None = None,
 ) -> bool
 ```
 
@@ -230,7 +226,11 @@ async def query(
     limit: int = 100,
     offset: int = 0,
     scope: str | None = None,
-    app: str | None = None,
+    after_document_id: str | None = None,
+    document_id_prefix: str | None = None,
+    skip_count: bool = False,
+    document_ids: list[str] | None = None,
+    solution: str | None = None,
 ) -> DocumentList
 ```
 
@@ -238,16 +238,22 @@ async def query(
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `table` | str | Table name |
+| `table` | str | Table name or UUID |
 | `where` | dict | Filter conditions (see Filter Operators below) |
 | `order_by` | str | Field name to order by |
 | `order_dir` | str | `"asc"` or `"desc"` |
 | `limit` | int | Maximum documents to return (default 100, max 1000) |
 | `offset` | int | Number of documents to skip |
+| `scope` | str \| None | See [Scoping](#scoping). |
+| `after_document_id` | str | Start after this document ID. Use an empty string for the first page. |
+| `document_id_prefix` | str | Restrict results to IDs starting with this prefix. |
+| `document_ids` | list[str] | Match up to 1,000 IDs alongside other filters. An empty list matches nothing. Results follow query order. |
+| `skip_count` | bool | Skip the count query for a readable table and return `total=-1`. If no read policy grants access, the result is empty with `total=0`. |
+| `solution` | str | Solution install UUID, slug or name for this call |
 
 #### Returns
 
-`DocumentList` with `documents`, `total`, `limit`, `offset`.
+`DocumentList` with `documents`, `total`, `limit`, `offset`. If the table cannot be resolved, the SDK normally returns an empty page with `total=0`. In Solution development an unresolved table raises an error.
 
 #### Example
 
@@ -270,6 +276,26 @@ for doc in results.documents:
 print(f"Showing {len(results.documents)} of {results.total}")
 ```
 
+#### Page by document ID
+
+Use the last ID on each page as the next cursor. Both cursor and prefix queries require ascending ID order. Leave `order_by` unset and `offset` at zero. A small `limit` alone may still require scanning or sorting many documents.
+
+```python
+cursor = ""
+while True:
+    result = await tables.query(
+        "customers",
+        after_document_id=cursor,
+        limit=100,
+        skip_count=True,
+    )
+    if not result.documents:
+        break
+    for document in result.documents:
+        print(document.id)
+    cursor = result.documents[-1].id
+```
+
 ### tables.count()
 
 Count documents matching a filter.
@@ -279,8 +305,9 @@ async def count(
     table: str,
     where: dict[str, Any] | None = None,
     scope: str | None = None,
-    app: str | None = None,
-) -> int
+    *,
+    group_by: str | None = None,
+) -> int | DocumentCountResult
 ```
 
 #### Example
@@ -288,6 +315,14 @@ async def count(
 ```python
 total = await tables.count("customers")
 active = await tables.count("customers", where={"status": "active"})
+```
+
+With `group_by`, the result is a `DocumentCountResult`. Each entry in `groups` has a value and a count.
+
+```python
+statuses = await tables.count("customers", group_by="status")
+for group in statuses.groups:
+    print(group.value, group.count)
 ```
 
 ## Filter Operators
@@ -380,7 +415,6 @@ class TableInfo(BaseModel):
     description: str | None
     table_schema: dict[str, Any] | None
     organization_id: str | None
-    application_id: str | None
     created_by: str | None
 ```
 
@@ -393,6 +427,8 @@ class DocumentData(BaseModel):
     data: dict[str, Any]
     created_at: str | None
     updated_at: str | None
+    created_by: str | None
+    updated_by: str | None
 ```
 
 ### DocumentList
@@ -407,34 +443,20 @@ class DocumentList(BaseModel):
 
 ## Scoping
 
-Tables support three levels of scoping:
-
-### Organization Scope (Default)
-
-Tables are scoped to the current organization:
-
-```python
-# Uses execution context org
-table = await tables.create("customers")
-```
-
-### Application Scope
-
-Tables can be scoped to a specific application within an organization:
-
-```python
-# Scoped to an app
-table = await tables.create("app_data", app="app-uuid")
-results = await tables.query("app_data", app="app-uuid")
-```
+Omitting `scope` or passing `None` uses the current execution scope. An organization UUID selects a specific organization for that call, subject to authorization.
 
 ### Global Scope
 
-Tables with `scope=None` are platform-wide:
+For an explicit global lookup, use `await tables.list(scope="global")` if you have permission. Passing `scope=None` inside an organization-scoped workflow keeps the selected organization.
+
+### Identifying a Table
+
+Check the table’s name and `organization_id` in `tables.list()` before using its UUID. The list can include both organization and Global tables. Pass the selected table’s organization UUID as `scope`, or `"global"` when its `organization_id` is `None`. The `app` parameter on `create()` and `list()` does not provide application isolation.
 
 ```python
-# Global table (no org_id)
-table = await tables.create("shared_lookups", scope=None)
+async def read_page(table_uuid: str, organization_id: str | None):
+    scope = "global" if organization_id is None else organization_id
+    return await tables.query(table_uuid, scope=scope, limit=20)
 ```
 
 ## See Also
