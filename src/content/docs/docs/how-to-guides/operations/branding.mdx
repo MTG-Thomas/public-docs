@@ -5,7 +5,7 @@ description: Set your platform's primary color, upload logos, and rename Apps, A
 
 import { Aside } from '@astrojs/starlight/components';
 
-The **Branding** tab lets you white-label the platform: an application name, a primary brand color, square and rectangle logos, and custom names for the three fixed product nouns (**Apps**, **Agents**, **Forms**). Branding is **global** — it applies to every organization on the instance, not per-org.
+The **Branding** tab lets you white-label the platform: an application name, a primary brand color, square and horizontal logos, and custom names for the three fixed product nouns (**Apps**, **Agents**, **Forms**). Branding is **global** — it applies to every organization on the instance, not per-org.
 
 <Aside type="caution">
 Branding is **platform-admin only**. The public read endpoint serves the same global settings to every user so the login screen and chrome are branded before sign-in.
@@ -23,7 +23,7 @@ Set the product name shown across the UI — the browser tab title, the login sc
 
 ## Primary color
 
-Enter a hex value (e.g. `#0066CC`) and click **Update Color**. The swatch previews the color, and on save it's converted to OKLCH and applied to every `primary` surface — buttons, links, sidebar accents — instantly, including a lightened dark-mode variant. Click the **reset** (↺) button to return to the platform default.
+Enter a hex value (e.g. `#0066CC`) and click **Update Color**. The swatch previews the color, and on save it's applied to every `primary` surface — buttons, links, sidebar accents — instantly, including a lightened dark-mode variant. Click the **reset** (↺) button to return to the platform default.
 
 ## Product terminology
 
@@ -43,7 +43,7 @@ Terminology overrides only relabel these three nouns in the UI. They do not rena
 
 ## Logos
 
-Upload a **square logo** (1:1, used for the sidebar icon and favicon-style spots) and a **rectangle logo** (16:9, used in the header). Drag a file onto the drop zone or click to browse.
+Upload a **square logo** (1:1, used for the sidebar icon and favicon-style spots) and a **horizontal logo** (~4:1, recommended 800×200 px, used in the header). Drag a file onto the drop zone or click to browse.
 
 - Accepted formats: PNG, JPG, SVG
 - Max size: 5 MB
