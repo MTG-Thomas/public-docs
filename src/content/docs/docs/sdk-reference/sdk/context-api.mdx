@@ -51,7 +51,7 @@ The `context` proxy provides identity, organization, and execution metadata. It'
 | `workflow_deadline` | datetime \| None | UTC time when the workflow expires; `None` if it has no timeout | `datetime(...)` |
 | `workflow_timeout_seconds` | int \| None | Configured workflow timeout; `0` means no timeout | `60` |
 | `parameters` | dict[str, Any] | Extra parameters passed to workflow | `{"custom_key": "value"}` |
-| `startup` | dict[str, Any] \| None | Results from launch workflow | `{"user_data": {...}}` |
+| `startup` | Any \| None | Results from launch workflow | `{"user_data": {...}}` |
 
 ### Authorization Flags
 
@@ -61,19 +61,40 @@ The `context` proxy provides identity, organization, and execution metadata. It'
 | `is_function_key` | bool | Called via API key (not user) |
 | `is_global_scope` | bool | Executing in global scope (no org) |
 
+### Additional Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `workflow_name` | str | Name of the executing workflow |
+| `is_agent` | bool | True when triggered by an autonomous agent |
+| `execution_origin` | str | Provenance of the execution (default `"unknown"`) |
+| `agent_id` | str \| None | Agent ID, when triggered by an agent |
+| `original_user_is_platform_admin` | bool | Whether the original user is a platform administrator |
+| `original_user_id` | str \| None | ID of the original user |
+| `artifact_workspace_id` | str \| None | Shared file workspace ID inherited by nested tools |
+| `solution_id` | str \| None | Install ID for solution-managed workflows |
+| `public_url` | str | Public URL for constructing external links |
+| `form_inputs` | dict[str, Any] | Validated values submitted through a form |
+| `embed` | dict[str, Any] | HMAC-verified embed values |
+| `event` | EventContext \| None | Event metadata for event-triggered executions |
+| `db` | AsyncSession | Database session for SDK operations; raises `RuntimeError` if unavailable |
+| `executed_by` | str | Alias for `user_id` |
+| `executed_by_email` | str | Alias for `email` |
+| `executed_by_name` | str | Alias for `name` |
+
 ### ROI Tracking
 
 | Property | Type | Description |
 |----------|------|-------------|
 | `roi` | ROIContext | ROI tracking context |
-| `roi.time_saved` | int | Minutes saved (from workflow definition) |
-| `roi.value` | float | Value metric (from workflow definition) |
+| `roi.time_saved` | int | Minutes saved; initialized from the workflow default (default `0`), modifiable during execution |
+| `roi.value` | float | Value metric; initialized from the workflow default (default `0.0`), modifiable during execution |
 
 ### Methods
 
 | Method | Parameters | Returns | Description |
 |--------|-----------|---------|-------------|
-| `set_scope(org_id)` | org_id: str \| None | None | Select an organization for subsequent scope-aware SDK calls. Pass `None` to reset to original scope. |
+| `set_scope(org_id)` | org_id: str \| None | None | Select an organization for subsequent scope-aware SDK calls. Pass `None` (or the original organization ID) to reset to original scope. |
 
 :::note
 To read configuration values, use `bifrost.config.get()` instead of `context.get_config()` (which has been removed).
@@ -258,14 +279,14 @@ async def get_org_users():
 ## Type Definition
 
 ```python
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
 @dataclass
 class ROIContext:
-    time_saved: int  # Minutes saved per execution
-    value: float     # Value metric per execution
+    time_saved: int = 0   # Minutes saved per execution
+    value: float = 0.0    # Value metric per execution
 
 @dataclass
 class ExecutionContext:
@@ -277,12 +298,24 @@ class ExecutionContext:
     is_platform_admin: bool
     is_function_key: bool
     execution_id: str
-    workflow_deadline: datetime | None
-    workflow_timeout_seconds: int | None
-    parameters: dict[str, Any]      # Extra parameters passed to workflow
-    startup: dict[str, Any] | None  # Results from launch workflow
-    roi: ROIContext                 # ROI tracking context
-    _scope_override: str | None     # Set via set_scope()
+    workflow_deadline: datetime | None = None
+    workflow_timeout_seconds: int | None = None
+    parameters: dict[str, Any] = field(default_factory=dict)  # Extra parameters passed to workflow
+    startup: Any | None = None             # Results from launch workflow
+    workflow_name: str = ""
+    is_agent: bool = False
+    execution_origin: str = "unknown"
+    agent_id: str | None = None
+    original_user_is_platform_admin: bool = False
+    original_user_id: str | None = None
+    artifact_workspace_id: str | None = None
+    solution_id: str | None = None
+    public_url: str = "http://localhost:8000"
+    form_inputs: dict[str, Any] = field(default_factory=dict)
+    embed: dict[str, Any] = field(default_factory=dict)
+    event: EventContext | None = None
+    roi: ROIContext = field(default_factory=ROIContext)  # ROI tracking context
+    _scope_override: str | None = field(default=None)     # Set via set_scope()
 
     @property
     def org_id(self) -> str | None:

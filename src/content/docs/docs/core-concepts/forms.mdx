@@ -38,7 +38,7 @@ User fills form → Form validates input → Workflow executes → Results displ
 
 ## Form Builder
 
-Click **+ New Form** to open the Form Information modal. It collects the form's organization scope, name, linked workflow, description, access level, assigned roles, and an optional launch workflow. Once saved, the builder opens the canvas where you drag fields from the left palette and configure each one.
+Click the **+** button to open the Form Information modal. It collects the form's organization scope, name, linked workflow, description, access level, assigned roles, and an optional launch workflow. Once saved, the builder opens the canvas where you drag fields from the left palette and configure each one.
 
 ![Form Builder](../../../../assets/public-docs/core-concepts/form-builder.png)
 
@@ -90,13 +90,17 @@ Show/hide fields based on other values:
 
 ```javascript
 // Show only if checkbox checked
-context.field.is_manager === true;
+context.field.is_manager === true
+```
 
+```javascript
 // Show for specific role
-context.field.role === "admin";
+context.field.role === "admin"
+```
 
+```javascript
 // Multiple conditions
-context.field.role === "admin" && context.field.department === "engineering";
+context.field.role === "admin" && context.field.department === "engineering"
 ```
 
 ### Linked Workflow
@@ -168,12 +172,7 @@ To do this, you would have a required field, but only show it under certain cond
 
 ### Real-Time Feedback
 
-Forms validate as user types:
-
--   Email format
--   String length
--   Number ranges
--   Custom patterns
+Forms validate as the user types (for example, required fields and email format). Field length, range and pattern validation rules are enforced when the form is submitted.
 
 ## Security TL;DR
 
@@ -184,7 +183,7 @@ For example, if you have a global form, you could assign it to no one and then o
 
 ## Programmatic Creation
 
-Forms can be created programmatically using the `create_form` MCP tool. This tool:
+Forms can be created programmatically using the `bifrost_form_create` MCP tool. This tool:
 
 - Validates the form schema automatically
 - Returns detailed error messages for any validation issues

@@ -27,7 +27,10 @@ async def complete(
     knowledge: list[str] | None = None,
     max_tokens: int | None = None,
     org_id: str | None = None,
+    profile: str | None = None,
     model: str | None = None,
+    timeout: float | None = None,
+    files: list[AIInputFile | ArtifactRef | dict[str, Any]] | None = None,
 ) -> AIResponse | T
 ```
 
@@ -42,7 +45,12 @@ async def complete(
 | `knowledge` | list[str] | Knowledge namespaces for RAG |
 | `max_tokens` | int | Override default max tokens |
 | `org_id` | str | Organization context (auto-set in workflows) |
-| `model` | str | Override default model |
+| `profile` | str | Model profile name (defaults to the platform default profile) |
+| `model` | str | Override default model (must be compatible with configured provider) |
+| `timeout` | float | Request timeout in seconds. Omit to let the SDK wait without a deadline. |
+| `files` | list[AIInputFile \| ArtifactRef \| dict] | Up to five files, each at most 25 MiB. |
+
+For each file, pass an `AIInputFile` with a filename, content type and raw bytes, or use an existing `ArtifactRef`. If you pass a dictionary, it must describe an artifact reference. Both `complete()` and `stream()` accept these inputs.
 
 #### Returns
 
@@ -88,6 +96,13 @@ response = await ai.complete(
     "What is the refund policy?",
     knowledge=["policies", "faq"]
 )
+
+from bifrost.models import AIInputFile
+
+response = await ai.complete(
+    "Summarize this document.",
+    files=[AIInputFile(filename="notes.txt", content_type="text/plain", data=b"Reviewed three reports.")],
+)
 ```
 
 ### ai.stream()
@@ -104,12 +119,13 @@ async def stream(
     max_tokens: int | None = None,
     org_id: str | None = None,
     model: str | None = None,
+    files: list[AIInputFile | ArtifactRef | dict[str, Any]] | None = None,
 ) -> AsyncGenerator[AIStreamChunk, None]
 ```
 
 #### Parameters
 
-Same as `ai.complete()` except no `response_format`.
+Same as `ai.complete()` except no `response_format`, `profile`, or `timeout`.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
@@ -119,7 +135,8 @@ Same as `ai.complete()` except no `response_format`.
 | `knowledge` | list[str] | Knowledge namespaces for RAG |
 | `max_tokens` | int | Override default max tokens |
 | `org_id` | str | Organization context (auto-set in workflows) |
-| `model` | str | Override default model |
+| `model` | str | Override default model (must be compatible with configured provider) |
+| `files` | list[AIInputFile \| ArtifactRef \| dict] | Up to five files, each at most 25 MiB. |
 
 #### Yields
 
@@ -155,6 +172,70 @@ Dictionary with provider, model, and configuration details.
 ```python
 info = await ai.get_model_info()
 print(f"Using {info['provider']}/{info['model']}")
+```
+
+### ai.create_image()
+
+Generate an image and return one portable artifact reference.
+
+```python
+async def create_image(
+    prompt: str,
+    *,
+    filename: str | None = None,
+) -> ArtifactRef
+```
+
+#### Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `prompt` | str | Image prompt |
+| `filename` | str \| None | Filename for the generated image. Omit to derive one from the prompt. |
+
+#### Returns
+
+`ArtifactRef` for the generated image.
+
+#### Example
+
+```python
+ref = await ai.create_image("A lighthouse at sunset")
+print(ref.filename)
+```
+
+### ai.create_video()
+
+Generate a durable video and return one portable artifact reference.
+
+```python
+async def create_video(
+    prompt: str,
+    *,
+    filename: str | None = None,
+    timeout_seconds: float = 1_800,
+    poll_interval_seconds: float = 2,
+) -> ArtifactRef
+```
+
+#### Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `prompt` | str | Video prompt |
+| `filename` | str \| None | Filename for the generated video. Omit to derive one from the prompt. |
+| `timeout_seconds` | float | Maximum seconds to wait for the video job (default `1800`). Must be greater than zero. |
+| `poll_interval_seconds` | float | Seconds between status checks (default `2`). Must be greater than zero. |
+
+#### Returns
+
+`ArtifactRef` for the generated video.
+
+#### Example
+
+```python
+ref = await ai.create_video("A lighthouse at sunset")
+print(ref.filename)
 ```
 
 ## Types

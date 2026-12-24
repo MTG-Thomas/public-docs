@@ -53,23 +53,21 @@ Display user info from launch workflow:
 Show different content based on user role:
 
 ```jsx
-{
-    context.workflow.is_admin ? (
-        <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-            <p className="font-semibold">Admin Access</p>
-            <p className="text-sm text-gray-700">
-                You can approve requests and manage settings.
-            </p>
-        </div>
-    ) : (
-        <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
-            <p className="font-semibold">Standard Access</p>
-            <p className="text-sm text-gray-700">
-                Your request will be reviewed by an administrator.
-            </p>
-        </div>
-    );
-}
+context.workflow.is_admin ? (
+    <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+        <p className="font-semibold">Admin Access</p>
+        <p className="text-sm text-gray-700">
+            You can approve requests and manage settings.
+        </p>
+    </div>
+) : (
+    <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+        <p className="font-semibold">Standard Access</p>
+        <p className="text-sm text-gray-700">
+            Your request will be reviewed by an administrator.
+        </p>
+    </div>
+)
 ```
 
 ## Display Lists
@@ -117,16 +115,14 @@ Change appearance based on data:
 Show instructions based on form field selections:
 
 ```jsx
-{
-    context.field.request_type === "urgent" && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-red-900 font-semibold">⚠️ Important</p>
-            <p className="text-sm text-red-800 mt-1">
-                Urgent requests require manager approval before submission.
-            </p>
-        </div>
-    );
-}
+context.field.request_type === "urgent" && (
+    <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+        <p className="text-red-900 font-semibold">⚠️ Important</p>
+        <p className="text-sm text-red-800 mt-1">
+            Urgent requests require manager approval before submission.
+        </p>
+    </div>
+)
 ```
 
 ## Available Context
@@ -136,26 +132,21 @@ Access data in your HTML templates:
 <Tabs>
   <TabItem label="Launch Workflow Data" icon="star">
 ```jsx
-// Any data returned by launch workflow
-context.workflow.user_name
-context.workflow.organization_name
-context.workflow.is_admin
-context.workflow.permissions
+<p>Welcome, {context.workflow.user_name} from {context.workflow.organization_name}!</p>
 ```
   </TabItem>
 
 {" "}
 
 <TabItem label="Form Field Values" icon="seti:text">
-    ```jsx // Current form field values context.field.email
-    context.field.department context.field.request_type ```
+```jsx
+<p>Selected department: {context.field.department}</p>
+```
 </TabItem>
 
   <TabItem label="Query Parameters" icon="information">
 ```jsx
-// URL query params (if enabled)
-context.query.customer_id
-context.query.source
+<p>Customer ID: {context.query.customer_id}</p>
 ```
   </TabItem>
 </Tabs>
@@ -236,38 +227,27 @@ Common utilities:
 Always check if data exists before using it:
 
 ```jsx
-{
-    /* Show only if value exists */
-}
-{
-    context.workflow.optional_message && (
+<div>
+    {/* Show only if value exists */}
+    {context.workflow.optional_message && (
         <p>{context.workflow.optional_message}</p>
-    );
-}
-
-{
-    /* Use fallback value */
-}
-<p>Name: {context.workflow.name || "Not provided"}</p>;
-
-{
-    /* Safe navigation for nested properties */
-}
-<p>Email: {context.workflow.user?.email || "No email"}</p>;
-
-{
-    /* Check array before mapping */
-}
-{
-    context.workflow.items?.map((item, i) => <div key={i}>{item.name}</div>);
-}
+    )}
+    {/* Use fallback value */}
+    <p>Name: {context.workflow.name || "Not provided"}</p>
+    {/* Safe navigation for nested properties */}
+    <p>Email: {context.workflow.user?.email || "No email"}</p>
+    {/* Check array before mapping */}
+    {context.workflow.items?.map((item, i) => (
+        <div key={i}>{item.name}</div>
+    ))}
+</div>
 ```
 
 ## Troubleshooting
 
 **Content not displaying**: Check JSX syntax. Use `className` not `class`. Verify all tags are closed.
 
-**Values showing as undefined**: Click **Info** button in form builder to preview available context. Verify launch workflow returns expected data.
+**Values showing as undefined**: Click **Show Context** in form builder to preview available context. Verify launch workflow returns expected data.
 
 **Styling not working**: Use `className` attribute (React style). Check Tailwind class names are correct.
 
@@ -275,7 +255,7 @@ Always check if data exists before using it:
 
 ## Tips
 
-1. **Test with Info button**: Click Info in form builder to see actual context data
+1. **Inspect context**: Click **Show Context** in the form builder
 2. **Use browser console**: Open DevTools to see JavaScript errors
 3. **Keep it simple**: Start with basic text, add styling gradually
 4. **Format values**: Use `.toUpperCase()`, `.toFixed(2)`, or `new Date().toLocaleDateString()` for formatting

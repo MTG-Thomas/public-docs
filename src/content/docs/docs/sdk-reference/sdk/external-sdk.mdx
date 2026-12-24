@@ -9,77 +9,69 @@ The Bifrost SDK can be installed and used outside of the platform for external d
 
 ## Installation
 
-Install directly from your Bifrost instance:
+Install the CLI/SDK package from your Bifrost instance into the Python environment that runs your scripts:
 
 ```bash
-pip install https://your-bifrost-instance.com/api/sdk/download
+pip install https://your-bifrost-instance.com/api/cli/download/bifrost-cli.tar.gz
 ```
 
-For local development:
+For local development, use the same URL on your local instance:
 
 ```bash
-pip install http://localhost:3000/api/sdk/download
+pip install http://localhost:3000/api/cli/download/bifrost-cli.tar.gz
 ```
 
 ## Configuration
 
-Set environment variables to connect to your Bifrost instance:
+Authenticate with:
 
 ```bash
-export BIFROST_DEV_URL=https://your-bifrost-instance.com
-export BIFROST_DEV_KEY=bfsk_xxxxxxxxxxxx
+bifrost login --url https://your-bifrost-instance.com
+```
+
+Login stores credentials for the instance. To select a different instance, set `BIFROST_API_URL`:
+
+```bash
+export BIFROST_API_URL=https://your-bifrost-instance.com
 ```
 
 Or use a `.env` file:
 
 ```bash
-BIFROST_DEV_URL=https://your-bifrost-instance.com
-BIFROST_DEV_KEY=bfsk_xxxxxxxxxxxx
+BIFROST_API_URL=https://your-bifrost-instance.com
 ```
 
-## Getting an API Key
-
-<Steps>
-
-1. Go to **Settings** → **Developer Settings** in the Bifrost UI
-
-2. Click **Create API Key**
-
-3. Give it a name and optional expiration
-
-4. Copy the key (shown only once) - it starts with `bfsk_`
-
-</Steps>
-
-<Aside type="caution">
-API keys are shown only once when created. Store them securely.
-</Aside>
+The SDK also accepts `BIFROST_ACCESS_TOKEN` and `BIFROST_REFRESH_TOKEN` environment variables for credentials.
 
 ## Usage
 
 ### File Operations
 
 ```python
+import asyncio
 from bifrost import files
 
-# Write a file
-await files.write("data/output.txt", "Hello from external SDK!")
+async def main():
+    # Write a file
+    await files.write("data/output.txt", "Hello from external SDK!")
 
-# Read a file
-content = await files.read("data/output.txt")
-print(content)
+    # Read a file
+    content = await files.read("data/output.txt")
+    print(content)
 
-# List files
-items = await files.list("data/")
-for item in items:
-    print(item)
+    # List files
+    items = await files.list("data/")
+    for item in items:
+        print(item)
 
-# Check if file exists
-if await files.exists("data/config.json"):
-    config = await files.read("data/config.json")
+    # Check if file exists
+    if await files.exists("data/config.json"):
+        config = await files.read("data/config.json")
 
-# Delete a file
-await files.delete("data/old-file.txt")
+    # Delete a file
+    await files.delete("data/old-file.txt")
+
+asyncio.run(main())
 ```
 
 ### Config Operations
@@ -116,23 +108,26 @@ asyncio.run(main())
 For more control, use the `BifrostClient`:
 
 ```python
-from bifrost import get_client
+import asyncio
+from bifrost.client import get_client
 
-client = get_client()
+async def main():
+    client = get_client()
 
-# Get developer context
-context = client.get_context()
-print(f"User: {context['user']['email']}")
-print(f"Org: {context['organization']['name']}")
+    # Get developer context
+    response = await client.get("/api/sdk/context")
+    response.raise_for_status()
+    context = response.json()
+    print(f"User: {context['user']['email']}")
+    organization = context["organization"]
+    print(f"Org: {organization['name'] if organization else 'None'}")
+
+asyncio.run(main())
 ```
 
 ## Developer Context
 
-Configure your default organization and parameters in **Settings** → **Developer Settings**:
-
-- **Default Organization**: SDK operations use this org context
-- **Default Parameters**: Pre-fill workflow parameters for testing
-- **Track Executions**: Whether to log executions in history
+The developer context comes from your authenticated user. It returns the user's organization (or `null` for a user without one), `default_parameters` (always `{}`), and `track_executions` (`true`). There is no per-user default-organization override to configure. You can target another organization with the `scope` argument on SDK calls, or with `?org_id=<uuid>` on `GET /api/sdk/context`, only when that organization is within your current role reach; otherwise the request is rejected with 403.
 
 ## Example: Automation Script
 
@@ -176,14 +171,9 @@ When running inside a workflow vs externally:
 | Feature | Internal (Workflow) | External (SDK) |
 |---------|---------------------|----------------|
 | Context | Full execution context | Developer context only |
-| Auth | Automatic | API key required |
-| File ops | Direct filesystem | API calls |
+| Auth | Automatic | `bifrost login` credentials |
 | Config | Cached + buffered writes | Direct API calls |
-| OAuth | Full token access | Not available |
-
-<Aside type="note">
-OAuth operations (`oauth.get()`) are not available in the external SDK - they require workflow execution context.
-</Aside>
+| OAuth | Integration OAuth data via `integrations.get()` | Integration OAuth data via `integrations.get()` |
 
 ## VS Code Integration
 
@@ -201,8 +191,7 @@ Add this to your `.vscode/launch.json` to run workflows directly:
       "console": "integratedTerminal",
       "envFile": "${workspaceFolder}/.env",
       "env": {
-        "BIFROST_DEV_URL": "http://localhost:3000",
-        "BIFROST_DEV_KEY": "bfsk_your_key_here"
+        "BIFROST_API_URL": "http://localhost:3000"
       }
     }
   ]
@@ -225,12 +214,14 @@ async def process_data(name: str, count: int = 1):
 # Test block - runs when you execute the file directly
 if __name__ == "__main__":
     import asyncio
-    from bifrost import get_client
+    from bifrost.client import get_client
 
     async def test():
         client = get_client()
-        print(f"Connected as: {client.user['email']}")
-        print(f"Organization: {client.organization}")
+        context_response = await client.get("/api/sdk/context")
+        context = context_response.json()
+        print(f"Connected as: {context['user']['email']}")
+        print(f"Organization: {context['organization']}")
 
         # Execute the workflow via API
         response = await client.post(
@@ -253,20 +244,18 @@ The test block only runs when executing the file directly - it's ignored when Bi
 
 ## Troubleshooting
 
-### "Invalid or expired API key"
+### Authentication errors
 
-1. Verify your API key starts with `bfsk_`
-2. Check the key hasn't expired in Developer Settings
-3. Ensure `BIFROST_DEV_KEY` environment variable is set
+1. Run `bifrost login` again
+2. Verify `BIFROST_API_URL` points at the right instance
 
 ### "Connection refused"
 
-1. Verify `BIFROST_DEV_URL` is set correctly
+1. Verify `BIFROST_API_URL` is set correctly
 2. Check the Bifrost instance is running
 3. For local dev, use `http://localhost:3000`
 
 ### Files not appearing
 
-1. Check your default organization in Developer Settings
-2. Verify you have permissions to the organization
-3. Files are org-scoped - ensure you're looking in the right org
+1. Verify you have permissions to the organization
+2. Files are org-scoped - ensure you're looking in the right org

@@ -34,9 +34,9 @@ Use **HMAC** when another system should open the form for a verified external co
 1. Select **HMAC**.
 2. Select **Create Secret**.
 3. Name the secret for the system or environment that will sign requests.
-4. Choose the HMAC scheme:
-   - **Standard** signs all query parameters and fits most integrations.
-   - **HaloPSA** signs only `agent_id` for HaloPSA Custom Tab embeds.
+4. Choose the signed fields:
+   - **All Fields** signs all query parameters except `hmac` and fits most integrations.
+   - **One Field** signs only the raw value of the field you enter, such as the value of `agent_id` for HaloPSA Custom Tab embeds.
 5. Copy the generated secret when it is shown. Bifrost does not show it again.
 6. Generate iframe URLs on your server by adding query parameters and a valid `hmac` signature to `/embed/forms/{form_id}`.
 
@@ -46,8 +46,8 @@ HMAC embed sessions are scoped to the form and the verified query parameters. Th
 
 | Scheme | Message | Signature |
 | ------ | ------- | --------- |
-| **Standard** | Sort all query parameters except `hmac` by key, format each as `key=value`, then join with `&`. | Lowercase hex HMAC-SHA256. |
-| **HaloPSA** | The `agent_id` value only. | Base64 HMAC-SHA256. |
+| **All Fields** | Sort all query parameters except `hmac` by key, format each as `key=value`, then join with `&`. Before joining, replace `%` with `%25` and `&` with `%26` in keys and values, and `=` with `%3D` in keys. | Lowercase hex HMAC-SHA256. |
+| **One Field** | The raw value of the chosen field only. | Base64 HMAC-SHA256. |
 
 ```python
 import base64
@@ -56,22 +56,32 @@ import hmac
 from urllib.parse import urlencode
 
 
-def standard_signature(params: dict[str, str], secret: str) -> str:
-    message = "&".join(f"{key}={value}" for key, value in sorted(params.items()))
+def escape_value(text: str) -> str:
+    return text.replace("%", "%25").replace("&", "%26")
+
+
+def escape_key(text: str) -> str:
+    return escape_value(text).replace("=", "%3D")
+
+
+def all_fields_signature(params: dict[str, str], secret: str) -> str:
+    message = "&".join(
+        f"{escape_key(key)}={escape_value(value)}" for key, value in sorted(params.items())
+    )
     return hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
 
 
-def halopsa_signature(agent_id: str, secret: str) -> str:
-    digest = hmac.new(secret.encode(), agent_id.encode(), hashlib.sha256).digest()
+def one_field_signature(value: str, secret: str) -> str:
+    digest = hmac.new(secret.encode(), value.encode(), hashlib.sha256).digest()
     return base64.b64encode(digest).decode()
 
 
 params = {"agent_id": "12345", "ticket_id": "67890"}
-params["hmac"] = standard_signature(params, "shared-secret")
+params["hmac"] = all_fields_signature(params, "shared-secret")
 iframe_src = f"https://bifrost.example.com/embed/forms/FORM_ID?{urlencode(params)}"
 ```
 
-For HaloPSA, set `hmac` to `halopsa_signature(params["agent_id"], secret)`. Treat every query parameter except `agent_id` as unsigned in HaloPSA mode.
+For One Field, set `hmac` to `one_field_signature(params["agent_id"], secret)` when the chosen field is `agent_id`. Use `urlencode(params)` to URL-encode the Base64 signature when building the iframe URL. Treat every query parameter except the chosen field as unsigned in One Field mode.
 
 <Aside type="caution">
   Treat HMAC secrets like credentials. Rotate or deactivate a secret if it is exposed, and keep signing logic on a trusted server instead of in browser code.
@@ -98,7 +108,7 @@ Fix every **Cannot publish** blocker before continuing. Warnings do not prevent 
 1. Select **Website Embed**.
 2. Leave **Spam Protection** enabled to require Bifrost's self-hosted visitor verification.
 3. Expand **Website Restrictions** and enter one exact allowed origin per line, such as `https://portal.example.com`. Leave the list empty only when any website may frame the form.
-4. Turn on **Published** and approve the capability review.
+4. Turn on **Public Access** and approve the capability review.
 
 Anonymous visitors can now submit the form without a Bifrost account. The public session is scoped to this form and its approved workflow, providers, uploads, and submission actions.
 
@@ -106,7 +116,7 @@ Anonymous visitors can now submit the form without a Bifrost account. The public
 
 1. Choose **Light**, **Dark**, or **System** under **Theme**.
 2. Choose whether to show the form header or use a transparent background.
-3. Select **Copy Embed Code** and paste the iframe into your website.
+3. Select **Copy** and paste the iframe into your website.
 
 The appearance controls only change the copied iframe URL. They do not alter the saved form.
 
@@ -117,7 +127,7 @@ Under **Confirmation Message**, write the Markdown shown after a successful anon
 ## Rotate or disable access
 
 - Select **Rotate** to invalidate the current public URL and generate a replacement.
-- Turn off **Published** to stop anonymous public access.
+- Turn off **Public Access** to stop anonymous public access.
 - Deactivate an HMAC secret to stop signed embeds that use that secret.
 - Keep private links, HMAC embeds, and public website embeds separate. Disabling one mode does not disable the others.
 
