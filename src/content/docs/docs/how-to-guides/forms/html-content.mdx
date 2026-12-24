@@ -53,23 +53,21 @@ Display user info from launch workflow:
 Show different content based on user role:
 
 ```jsx
-{
-    context.workflow.is_admin ? (
-        <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-            <p className="font-semibold">Admin Access</p>
-            <p className="text-sm text-gray-700">
-                You can approve requests and manage settings.
-            </p>
-        </div>
-    ) : (
-        <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
-            <p className="font-semibold">Standard Access</p>
-            <p className="text-sm text-gray-700">
-                Your request will be reviewed by an administrator.
-            </p>
-        </div>
-    );
-}
+context.workflow.is_admin ? (
+    <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+        <p className="font-semibold">Admin Access</p>
+        <p className="text-sm text-gray-700">
+            You can approve requests and manage settings.
+        </p>
+    </div>
+) : (
+    <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+        <p className="font-semibold">Standard Access</p>
+        <p className="text-sm text-gray-700">
+            Your request will be reviewed by an administrator.
+        </p>
+    </div>
+)
 ```
 
 ## Display Lists
@@ -117,16 +115,14 @@ Change appearance based on data:
 Show instructions based on form field selections:
 
 ```jsx
-{
-    context.field.request_type === "urgent" && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-red-900 font-semibold">⚠️ Important</p>
-            <p className="text-sm text-red-800 mt-1">
-                Urgent requests require manager approval before submission.
-            </p>
-        </div>
-    );
-}
+context.field.request_type === "urgent" && (
+    <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+        <p className="text-red-900 font-semibold">⚠️ Important</p>
+        <p className="text-sm text-red-800 mt-1">
+            Urgent requests require manager approval before submission.
+        </p>
+    </div>
+)
 ```
 
 ## Available Context
@@ -236,31 +232,20 @@ Common utilities:
 Always check if data exists before using it:
 
 ```jsx
-{
-    /* Show only if value exists */
-}
-{
-    context.workflow.optional_message && (
+<div>
+    {/* Show only if value exists */}
+    {context.workflow.optional_message && (
         <p>{context.workflow.optional_message}</p>
-    );
-}
-
-{
-    /* Use fallback value */
-}
-<p>Name: {context.workflow.name || "Not provided"}</p>;
-
-{
-    /* Safe navigation for nested properties */
-}
-<p>Email: {context.workflow.user?.email || "No email"}</p>;
-
-{
-    /* Check array before mapping */
-}
-{
-    context.workflow.items?.map((item, i) => <div key={i}>{item.name}</div>);
-}
+    )}
+    {/* Use fallback value */}
+    <p>Name: {context.workflow.name || "Not provided"}</p>
+    {/* Safe navigation for nested properties */}
+    <p>Email: {context.workflow.user?.email || "No email"}</p>
+    {/* Check array before mapping */}
+    {context.workflow.items?.map((item, i) => (
+        <div key={i}>{item.name}</div>
+    ))}
+</div>
 ```
 
 ## Troubleshooting

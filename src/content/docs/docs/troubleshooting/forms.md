@@ -8,13 +8,17 @@ description: Common form issues
 ### Check 1: API Running
 
 ```bash
-curl http://localhost:3000/api/health
+curl http://localhost:3000/api/version
 ```
+
+The API's health endpoints (`/health`, `/health/ready`) are on port 8000 inside the API container; Docker Compose does not publish that port to the host.
 
 ### Check 2: Permissions
 
-- You must be a member of the organization that owns the form
-- Form must be published (not draft)
+- You must have access to the form: `forms.read`, or `forms.readbasic` with a form access level that includes you (Role-based forms require one of the form's assigned roles; Everyone except external users and Everyone cover signed-in users)
+- The form's organization must be within your reach (for example, your own organization, or Global for a global form)
+- The form must be enabled; disabled forms do not load
+- The Website Embed's Public Access (Share Form → Website Embed → Public Access) requires the form to be published; changes to the form's capabilities pause the embed until they are reviewed again
 
 ### Check 3: Browser Console
 
@@ -26,7 +30,7 @@ If a dropdown field shows no options:
 
 ### Check Data Provider Exists
 
-The data provider referenced by the field must exist and return data.
+The data provider referenced by the field must exist, be an active data provider workflow, and return options.
 
 ### Check Data Provider Format
 
@@ -44,7 +48,7 @@ async def get_options():
 # ❌ Wrong format
 @data_provider(name="get_options", description="Get options")
 async def get_options():
-    return ["Option 1", "Option 2"]  # Missing label/value
+    return ["Option 1", "Option 2"]  # Plain strings are skipped: each option needs a "value" entry
 ```
 
 ## Form Submission Fails
@@ -65,12 +69,12 @@ The workflow the form executes must exist and be discoverable.
 
 ### Check Visibility Rules
 
-Fields can be hidden based on conditions:
-- Other field values
-- User permissions
-- Organization settings
+Fields can be hidden by a visibility expression, which is evaluated against:
+- Other field values (`context.field`)
+- URL query parameters allowed by the form (`context.query`)
+- Results from the form's launch workflow (`context.workflow`), such as permission flags the workflow returns
 
-Check the field's visibility rules in the form builder.
+Check the field's visibility expression in the form builder.
 
 ## See Also
 

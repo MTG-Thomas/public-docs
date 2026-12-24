@@ -32,7 +32,7 @@ from bifrost import workflow, ExecutionContext
 
 @workflow(name="get_user_permissions", description="Get user permissions for form")
 async def get_user_permissions(context: ExecutionContext):
-"""Fetch user permissions and roles."""
+    """Fetch user permissions and roles."""
 
     # Get user roles from your permission system
     user_roles = await fetch_user_roles(context, context.user_id)
@@ -50,6 +50,8 @@ async def get_user_permissions(context: ExecutionContext):
 
   <TabItem label="Platform Admin Only" icon="approve-check">
 ```python
+from bifrost import workflow, ExecutionContext
+
 @workflow(name="get_user_permissions")
 async def get_user_permissions(context: ExecutionContext):
     """Simple permission check using built-in platform admin flag."""
@@ -339,11 +341,10 @@ async def process_request(
     - Click **Execute**
     - Verify returned permissions are correct
 
-2. **Check context in browser**:
+2. **Check context in browser** (platform admins only):
 
     - Open form
-    - Open DevTools → Console
-    - Type: `window.formContext.workflow`
+    - Enable the **Dev** switch to show the form context panel
     - Verify permissions loaded correctly
 
 3. **Test with different users**:
@@ -394,18 +395,13 @@ condition1 || condition2;
 
 ```javascript
 // Check if array contains value
-context.workflow.permissions
-    .includes("admin")
+context.workflow.permissions.includes("admin");
 
-    [
-        // Check if any match
-        ("admin", "manager")
-    ].some((role) => context.workflow.roles.includes(role))
+// Check if any match
+["admin", "manager"].some((role) => context.workflow.roles.includes(role));
 
-    [
-        // Check if all match
-        ("read", "write")
-    ].every((perm) => context.workflow.permissions.includes(perm));
+// Check if all match
+["read", "write"].every((perm) => context.workflow.permissions.includes(perm));
 ```
 
 ### Null Safety
@@ -417,12 +413,10 @@ Always check for null/undefined when values might be missing:
 context.workflow.department && context.workflow.department === "engineering";
 
 // Optional chaining
-context.workflow.department?.length >
-    0(
-        // Default value
-        context.workflow.role || "user"
-    ) ===
-    "admin";
+context.workflow.department?.length > 0;
+
+// Default value
+(context.workflow.role || "user") === "admin";
 ```
 
 ## Best Practices

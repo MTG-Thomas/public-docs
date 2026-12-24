@@ -5,7 +5,7 @@ description: Quick reference for accessing field values, workflow data, and URL 
 
 import { Aside, Tabs, TabItem } from "@astrojs/starlight/components";
 
-The `context` object gives you access to form field values, launch workflow results, and URL parameters. Use it in visibility expressions, default values, and HTML content.
+The `context` object gives you access to form field values, launch workflow results, and URL parameters. Use it in visibility expressions and HTML content. Default values only support static values.
 
 ![Form builder with context inspector open](../../../../../assets/public-docs/context-references/inspector.png)
 
@@ -54,7 +54,7 @@ context.field.email && context.field.email.length > 0
     Default values only support static values, not context expressions. Set default values directly in the field configuration:
 
     - Use literal strings, numbers, or booleans
-    - For dynamic defaults, use a launch workflow to pre-populate fields
+    - A launch workflow does not set default values; its results are available in `context.workflow` for visibility expressions and HTML content
   </TabItem>
 
   <TabItem label="HTML Content" icon="document">
@@ -77,10 +77,9 @@ context.workflow.is_admin === true
 
 // In HTML content
 <p>Welcome, {context.workflow.user_name}!</p>
-
-// In default value
-context.workflow.organization_name
 ```
+
+Default values do not support context expressions. Set a static default value, or use the workflow result in a visibility expression or HTML content.
 
 <Aside type="tip">
 Click **Info** button in form builder to see all available `context.workflow` data.
@@ -95,14 +94,11 @@ First, enable the parameter on a form field:
 2. Enable **Allow as Query Parameter**
 3. Access in form with `context.query.field_name`
 
-Example URL: `/execute/form?customer_id=123`
+Example URL: `/execute/<form-id>?customer_id=123`
 
 ```javascript
 // In visibility expression
-context.query.customer_id !== null
-
-// In default value
-context.query.customer_id
+context.query.customer_id !== undefined
 
 // In HTML content
 <p>Customer ID: {context.query.customer_id}</p>
@@ -125,13 +121,7 @@ context.query.edit_mode === "true"
 
 ### Pre-fill Fields
 
-Default values only support static values. For dynamic pre-filling, use a launch workflow:
-
-1. Create a launch workflow that returns the values you want to pre-fill
-2. Configure the form to use that launch workflow
-3. The workflow results populate the form fields automatically
-
-For URL parameters, enable "Allow as Query Parameter" on the field.
+Default values only support static values. A launch workflow does not populate form fields automatically: its results are available in `context.workflow` for visibility expressions and HTML content. URL parameters are likewise available in `context.query`, not as field values.
 
 ### Display Dynamic Content
 

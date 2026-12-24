@@ -137,11 +137,11 @@ from bifrost import files
 
 async def process_upload(context, document):
     # Read the uploaded file content
-    content = await files.read(document["path"], location="uploads")
+    content = await files.read_bytes(document["path"], location="uploads")
 
-    # Or get file info
-    info = await files.info(document["path"], location="uploads")
-    print(f"File size: {info.size} bytes")
+    # Or get file metadata
+    info = await files.stat(document["path"], location="uploads")
+    print(f"File size: {info['size']} bytes")
 ```
 
 For multiple files, the field returns an array of file metadata objects.
