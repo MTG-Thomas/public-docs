@@ -10,11 +10,11 @@ Bifrost ships two complementary reporting surfaces:
 - **Usage Reports** (`/reports/usage`) — AI spend, logical storage, workflow CPU, and app sessions. Useful for **cost** conversations.
 - **ROI Reports** (`/reports/roi`) — how much human time and dollar value the platform saved. Useful for **value** conversations.
 
-Usage Reports requires the `metrics.read` permission at the global target; ROI Reports requires `reports.read`. Organization selection is limited to organizations the viewer can read metrics for.
+Usage Reports requires the `metrics.read` permission at the global target; ROI Reports requires `reports.read`. Organization selection is limited to organizations where the viewer holds the report's read permission.
 
 ## Usage Reports
 
-Navigate to **Reports → Usage Reports**, or go directly to `/reports/usage`.
+Navigate to **Reports → Usage**, or go directly to `/reports/usage`.
 
 ![Usage Reports overview](../../../../../assets/public-docs/operations/usage-reports-overview.png)
 
@@ -24,7 +24,7 @@ The date-range controls at the top control the reports below them:
 
 - **Date range** — defaults to the last 30 days (today and the previous 29 days). The daily trend and ranking tables use this range.
 - **Reporting views** — **Overview**, **AI Spend**, **Storage**, **Workflows**, and **Activity**. The **AI Spend** view has a **Source** control with **All Sources**, **Agents**, **Workflows**, and **Chat**, and a **Group By** control (for example, Resource + Model, Model, Agent + Model, Workflow, Conversation, or Organization).
-- **Organization** — filter to a single organization or use **All Organizations**. The Overview ranking becomes **Usage by Organization** when no single organization is selected.
+- **Organization** — filter to a single organization or use **All Organizations**. The Overview ranking is **Usage by Organization**, showing the organizations in scope.
 
 ### Overview totals
 
@@ -56,7 +56,7 @@ Navigate to **Reports → ROI**, or go directly to `/reports/roi`.
 
 ![ROI Reports overview](../../../../../assets/public-docs/operations/roi-reports-overview.png)
 
-ROI is configured per workflow in the workflow editor's **Economics** tab: **Time Saved (minutes per execution)** and **Value (per execution)**. The `@workflow` decorator does not accept ROI arguments; passing them is ignored.
+ROI is configured per workflow in the workflow editor's **Economics** tab: **Time Saved (minutes per execution)** and **Value (per execution)**. The `@workflow` decorator does not accept ROI arguments; passing `time_saved` or `value` logs a warning and is ignored.
 
 Only successful executions add the workflow's configured time saved and value to the totals. The page surfaces:
 
@@ -71,7 +71,7 @@ ROI numbers are only as accurate as the per-workflow estimates. Treat them as a 
 
 ## Where agent costs land
 
-Autonomous agent runs generate `AIUsage` rows that roll into both reports:
+Autonomous agent runs generate `AIUsage` rows that roll into Usage Reports and agent spend summaries:
 
 - **Usage Reports** → the **AI Spend** view can group by **Agent + Model**.
 - The **Spend (7d)** card on an agent's detail page reads from `AgentStats.total_cost_7d`, which sums `AIUsage` over the trailing 7 days. Backfilling summaries on N runs (via `POST /api/agent-runs/backfill-summaries`) will move that card by roughly `N × (avg summarizer cost per run)` — the backfill confirmation shows a cost estimate before you confirm.

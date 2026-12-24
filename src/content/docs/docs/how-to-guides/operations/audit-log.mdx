@@ -63,7 +63,7 @@ The table loads 50 rows per page, newest first. Use **Previous** / **Next** at t
 
 ## Retention
 
-Audit rows are written to the `audit_logs` table. By default, events stay in the database for **30 days** (`hot_days`), then are archived; archived events are deleted after **365 days** (`archive_days`). These windows are platform-wide settings, configurable in **Settings → Maintenance** or with `bifrost retention set audit`. To keep archived events indefinitely, set `archive_days` to null (the CLI and settings UI use `forever` as shorthand for null).
+Audit rows are written to the `audit_logs` table. By default, events stay in the database for **30 days** (`hot_days`), then move to the archive. Archived events are deleted when they reach **365 days** of age (`archive_days`), counted from when the event happened. These windows are platform-wide settings, configurable in **Settings → Maintenance** or with `bifrost retention set audit`. To keep archived events indefinitely, set `archive_days` to null (the CLI accepts `forever`; the settings UI provides **Keep archives forever**).
 
 ## Export
 
@@ -74,10 +74,10 @@ To page through current events with the list API, use `limit` (default 50, maxim
 ## Common queries
 
 **"Who created this user?"**
-Filter **Action group: Users**, search the user's email, look for the `user.create` row. The actor column shows who did it.
+Filter **Action filter: Users**, search the user's email, look for the `user.create` row. The actor column shows who did it.
 
 **"Are we under password-spray attack?"**
-Filter **Action group: Authentication, Outcome: Failure** and scan the IP column. Repeated failures from the same IP across many actor emails is the signal.
+Filter **Action filter: Authentication, Outcome: Failure** and scan the IP column. Repeated failures from the same IP across many actor emails is the signal.
 
 **"Who changed permissions on this role?"**
 Filter **Action filter: Roles**, search the role's name in the search box. Look for `role.permissions_updated` rows; open the event to see its `details` JSON.

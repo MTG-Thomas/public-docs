@@ -121,7 +121,7 @@ See [Installation](/docs/getting-started/installation/#scaling-workers) for the 
 Expand the container cards and look for forks stuck `busy`. If containers have few forks and plenty of free memory, your bottleneck isn't workers — check the **Scheduler** tab and the API logs. If most forks are busy with the same workflow path, that workflow is the choke point.
 
 **"A pod just OOM-killed."**
-Pull the memory chart — you'll see the climbing line right up to the kill. Cross-reference the fork that was busy at that timestamp with the **Current execution** column to identify the workflow. File a ticket against that workflow author with the execution ID.
+Pull the memory chart — you'll see the climbing line right up to the kill. Cross-reference the fork that was busy at that timestamp with the **Execution** column to get the execution ID, then look up that execution in Execution History to identify the workflow. File a ticket against that workflow author with the execution ID.
 
 **"WebSocket says connecting forever."**
 The browser tab is talking to the API; the API is talking to Redis to gather worker heartbeats. If the dot never goes green, check `redis-cli ping` from the API pod, then restart the pod.
@@ -137,5 +137,5 @@ The diagnostics surface covers execution workers and the platform scheduler. It 
 ## See also
 
 - [Audit Log](/docs/how-to-guides/operations/audit-log/) — who did what
-- [Usage Reports](/docs/how-to-guides/operations/usage-reports/) — AI cost, CPU, peak memory
+- [Usage Reports](/docs/how-to-guides/operations/usage-reports/) — AI spend, logical storage, workflow CPU, and app sessions
 - [Versions and Compatibility](/docs/about/versioning/) — pinning workers to a known-good build
