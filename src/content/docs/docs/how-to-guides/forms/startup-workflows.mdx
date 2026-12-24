@@ -1,18 +1,17 @@
 ---
-title: Pre-fill Forms from URL Parameters
-description: Load user context and pre-populate forms when they open
+title: How to Load Form Context with a Launch Workflow
+description: Load and display customer details when a form opens
 ---
 
 import { Aside, Tabs, TabItem } from "@astrojs/starlight/components";
 
-Launch workflows (also called startup workflows) run when a form loads to fetch data and make it available throughout the form. Use them to pre-fill fields, check permissions, or load context.
+Run a launch workflow when a form opens to load customer details for a welcome message and control field visibility.
 
 ## What You'll Build
 
 A customer feedback form that:
 
 -   Loads customer details from URL parameter
--   Pre-fills customer name and email
 -   Shows personalized welcome message
 
 ## Create Launch Workflow
@@ -20,19 +19,18 @@ A customer feedback form that:
 Create a workflow that accepts a parameter and returns data (`workspace/workflows/load_customer.py`):
 
 ```python
-from bifrost import workflow, param, ExecutionContext
+from bifrost import workflow, ExecutionContext
 
 @workflow(name="load_customer_data", description="Load customer for feedback form")
-@param("customer_id", type="string", required=True)
 async def load_customer_data(context: ExecutionContext, customer_id: str):
-    """Load customer data for pre-filling form."""
+    """Load customer details for the welcome message."""
 
     # Fetch customer from database
     customer = await get_customer(context, customer_id)
 
     return {
         "customer_name": customer.name,
-        "customer_email": customer.email,
+        "customer_tier": customer.tier,
         "purchase_date": customer.last_purchase_date,
         "product_name": customer.last_product
     }
@@ -46,8 +44,8 @@ async def load_customer_data(context: ExecutionContext, customer_id: str):
 ## Configure Form
 
 1. Open form in builder
-2. Right panel → **Launch Workflow** section
-3. Select `load_customer_data`
+2. Click the pencil button (**Edit Info** / **Set Info**) to open the form info dialog
+3. Under **Launch Workflow (Optional)**, select `load_customer_data`
 
 ## Allow URL Parameter
 
@@ -57,12 +55,12 @@ To pass `customer_id` via URL:
 2. Enable **Allow as Query Parameter** on the field
 3. Save form
 
-Now you can use: `/execute/form?customer_id=cust-123`
+Now you can use: `/execute/<form-id>?customer_id=cust-123`
 
 ## Use Workflow Data
 
 <Aside type="caution">
-**Important**: Default values for form fields do NOT support context expressions. To pre-fill fields with dynamic data, pass values via URL query parameters instead.
+Field defaults are static. Use launch workflow results in `context.workflow` and URL parameters in `context.query` to display content or control visibility.
 </Aside>
 
 ### Display in HTML Content
@@ -87,7 +85,7 @@ Show fields based on workflow data:
 
 ```javascript
 // Show VIP feedback field only for premium customers
-context.workflow.customer_tier === "premium";
+context.workflow.customer_tier === "premium"
 ```
 
 ## Common Use Cases
@@ -97,7 +95,7 @@ context.workflow.customer_tier === "premium";
 ```python
 @workflow(name="check_permissions")
 async def check_permissions(context: ExecutionContext):
-    """Check if user can access form."""
+    """Load permission flags for field visibility."""
 
     return {
         "is_admin": context.is_platform_admin,
@@ -106,7 +104,7 @@ async def check_permissions(context: ExecutionContext):
     }
 ```
 
-Use in form visibility rules to show admin-only fields.
+Use these flags to control visibility. Enforce permissions in the workflow that processes the submission.
 
 ### Load Organization Context
 
@@ -126,11 +124,10 @@ async def load_org_context(context: ExecutionContext):
 
 Use to display org info or control feature availability.
 
-### Pre-fill from External System
+### Display Details from an External System
 
 ```python
 @workflow(name="load_ticket_data")
-@param("ticket_id", type="string", required=True)
 async def load_ticket_data(context: ExecutionContext, ticket_id: str):
     """Load ticket details for follow-up form."""
 
@@ -144,39 +141,32 @@ async def load_ticket_data(context: ExecutionContext, ticket_id: str):
     }
 ```
 
-Pre-fill form with existing ticket details for follow-up.
+Display existing ticket details in an HTML Content field using `context.workflow.ticket_number` and `context.workflow.issue_description`.
 
 ## Default Parameters
 
 Provide default values when URL params aren't provided:
 
-1. In form settings → **Default Launch Parameters**
-2. Enter JSON:
+1. Click the pencil button (**Edit Info** / **Set Info**) to open the form info dialog
+2. Under **Default Launch Parameters**, enter a value for each launch workflow parameter
 
-```json
-{
-    "include_history": true,
-    "limit": 10
-}
-```
-
-These are used when parameters aren't in the URL.
+These are used when parameters aren't in the URL. Required parameters must have either a default value or a form field with "Allow as Query Parameter" enabled.
 
 ## Testing
 
 Test launch workflow before using in form:
 
-1. Click **Play** button next to Launch Workflow in form builder
+1. Click the **Test Launch Workflow** button (play icon) in the form builder
 2. Enter test parameters
-3. Click **Execute**
-4. View returned data
+3. Click **Run & View Results**
+4. View the returned data in **Launch Workflow Test Results**
 5. Verify all expected fields are present
 
 ## Troubleshooting
 
 **Form won't load**: Launch workflow has required parameters but no default values or URL params provided. Add defaults or pass via URL.
 
-**Data not appearing**: Click **Info** button in form builder to see `context.workflow` object. Verify workflow returns expected fields.
+**Data not appearing**: Click the **Show Context** button in form builder to see the `context.workflow` object. Verify workflow returns expected fields.
 
 **Workflow fails**: Check workflow logs for errors. Verify parameters are correct type and external APIs are accessible.
 
@@ -196,7 +186,6 @@ Test launch workflow before using in form:
   <TabItem label="Launch Workflow" icon="seti:python">
 ```python
 @workflow(name="load_survey_context")
-@param("customer_id", type="string", required=True)
 async def load_survey_context(context: ExecutionContext, customer_id: str):
     """Load customer context for satisfaction survey."""
     customer = await get_customer(context, customer_id)
@@ -209,7 +198,7 @@ async def load_survey_context(context: ExecutionContext, customer_id: str):
         "is_premium": customer.tier == "premium"
     }
 
-````
+```
   </TabItem>
 
   <TabItem label="HTML Welcome" icon="document">
@@ -223,7 +212,7 @@ async def load_survey_context(context: ExecutionContext, customer_id: str):
     We'd love to hear about your experience!
   </p>
 </div>
-````
+```
 
   </TabItem>
 
@@ -233,9 +222,8 @@ async def load_survey_context(context: ExecutionContext, customer_id: str):
 3. Set Launch Workflow to `load_survey_context`
 4. Add HTML Content field with welcome message (uses `context.workflow.*`)
 5. Add visibility rules to show/hide fields based on `context.workflow.is_premium`
-6. Share link: `/execute/form?customer_id=cust-123`
+6. Share link: `/execute/<form-id>?customer_id=cust-123`
 
-**Note**: To pre-fill name/email fields, pass them as query parameters: `?customer_id=123&name=John&email=john@example.com`
   </TabItem>
 </Tabs>
 

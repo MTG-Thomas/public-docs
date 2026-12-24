@@ -41,7 +41,7 @@ Optional workflow that runs when form opens. Results available in `context.workf
 
 ```javascript
 // Example: Show field only for admins
-context.workflow.is_admin === true;
+context.workflow.is_admin === true
 ```
 
 ### Visibility Expressions
@@ -50,19 +50,23 @@ Show/hide fields with JavaScript expressions:
 
 ```javascript
 // Access form fields
-context.field.country === "USA";
+context.field.country === "USA"
+```
 
+```javascript
 // Access launch workflow results
-context.workflow.user_role === "manager";
+context.workflow.user_role === "manager"
+```
 
+```javascript
 // Access URL parameters
-context.query.department !== null;
+context.query.department !== undefined
 ```
 
 ![alt text](../../../../../assets/public-docs/creating-forms/image-5.png)
 
 <Aside type="note">
-    Click **Info** (ℹ️) button to preview available context data.
+    Click **Show Context** to preview available context data.
 </Aside>
 
 ### Data Providers
@@ -80,7 +84,7 @@ If provider needs parameters, configure how to provide them:
 | Mode                | Description              |
 | ------------------- | ------------------------ |
 | **Static**          | Hard-coded value         |
-| **Field Reference** | Value from another field |
+| **Field** | Value from another field |
 | **Expression**      | JavaScript expression    |
 
 **Example**: Managers dropdown updates when user selects department.
@@ -105,7 +109,7 @@ Features: React-style className, conditional rendering, full context access.
 
 ### Query Parameters
 
-Pre-fill form fields from URL:
+Pass values to form context using the URL:
 
 ```
 /execute/form-id?email=user@example.com&dept=IT
@@ -113,38 +117,28 @@ Pre-fill form fields from URL:
 
 Enable per-field in configuration → **Allow as Query Parameter**
 
-Access via `context.query.field_name` in expressions.
+Use `context.query.field_name` in visibility expressions or HTML Content. Field defaults are configured separately.
 
 ### File Uploads
 
 **Settings**: Allowed types (`.pdf`, `image/*`), max size, multiple files
 
-**Returns** to workflow (single file):
+A single-file field passes a path string such as `form-id/uuid/document.pdf` to the workflow. A multiple-file field passes a list of path strings.
 
-```json
-{
-    "name": "document.pdf",
-    "content_type": "application/pdf",
-    "size": 1024000,
-    "path": "form-id/uuid/document.pdf"
-}
-```
-
-**Access in workflow** using the files SDK:
+Use the path to read the upload:
 
 ```python
-from bifrost import files
+from bifrost import files, workflow
 
-async def process_upload(context, document):
+@workflow
+async def process_upload(document: str):
     # Read the uploaded file content
-    content = await files.read(document["path"], location="uploads")
+    content = await files.read_bytes(document, location="uploads")
 
-    # Or get file info
-    info = await files.info(document["path"], location="uploads")
-    print(f"File size: {info.size} bytes")
+    # Or get file metadata
+    info = await files.stat(document, location="uploads")
+    return {"bytes_read": len(content), "file_size": info["size"]}
 ```
-
-For multiple files, the field returns an array of file metadata objects.
 
 ## Best Practices
 
