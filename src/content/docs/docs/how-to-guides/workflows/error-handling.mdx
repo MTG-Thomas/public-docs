@@ -18,38 +18,39 @@ Most workflows should let exceptions bubble naturally. Only return `{"success": 
 
 ## Basic Patterns
 
+These examples use `users.create()`, which requires platform administrator privileges.
+
 <Tabs>
   <TabItem label="Let Exceptions Bubble" icon="approve-check">
 ```python
-from bifrost import workflow, ExecutionContext
+from bifrost import users, workflow
 import logging
 
 logger = logging.getLogger(__name__)
 
 @workflow(name="create_user", description="Create user")
-async def create_user(context: ExecutionContext, email: str):
+async def create_user(email: str, name: str, org_id: str):
     # Exception automatically caught and logged
-    response = await api.post("/api/users", json={"email": email})
-    response.raise_for_status()
-    user = response.json()
+    user = await users.create(email=email, name=name, org_id=org_id)
     logger.info("Created user")
-    return {"user_id": user["id"]}
+    return {"user_id": str(user.id)}
 ```
   </TabItem>
 
   <TabItem label="Partial Success" icon="warning">
 ```python
+from bifrost import users, workflow
+
 @workflow(name="bulk_create", description="Create multiple users")
-async def bulk_create(context: ExecutionContext, emails: list):
+async def bulk_create(entries: list[dict], org_id: str):
     results = {"created": [], "failed": []}
 
-    for email in emails:
+    for entry in entries:
         try:
-            response = await api.post("/api/users", json={"email": email})
-            response.raise_for_status()
-            results["created"].append(response.json()["id"])
+            user = await users.create(email=entry["email"], name=entry["name"], org_id=org_id)
+            results["created"].append(str(user.id))
         except Exception as e:
-            results["failed"].append({"email": email, "error": str(e)})
+            results["failed"].append({"email": entry.get("email"), "error": str(e)})
 
     # Indicate partial failure
     return {
@@ -114,26 +115,24 @@ async def fetch_data(context, url: str):
 
 ## Partial Success Tracking
 
-Track progress in bulk operations:
+Pass the URL of your processing service as `endpoint` and track each item separately:
 
 ```python
+import httpx
+from bifrost import workflow
+
 @workflow(name="bulk_process")
-async def bulk_process(context, items: list):
+async def bulk_process(endpoint: str, items: list[dict]):
     results = {"processed": [], "failed": []}
 
-    # Process each item and track results
-    for item in items:
-        try:
-            response = await api.post("/api/process", json={"item": item})
-            response.raise_for_status()
-            results["processed"].append(response.json())
-            logger.info(f"Processed item {item.id}")
-        except Exception as e:
-            logger.error(f"Failed item {item.id}: {e}")
-            results["failed"].append({
-                "item_id": item.id,
-                "error": str(e)
-            })
+    async with httpx.AsyncClient() as client:
+        for item in items:
+            try:
+                response = await client.post(endpoint, json={"item": item})
+                response.raise_for_status()
+                results["processed"].append(response.json())
+            except (httpx.HTTPError, ValueError) as exc:
+                results["failed"].append({"item_id": item.get("id"), "error": str(exc)})
 
     # Return comprehensive results
     return {
@@ -154,27 +153,24 @@ For transient errors, implement custom retry logic in the workflow body:
 ```python
 import asyncio
 
+import httpx
+from bifrost import workflow
+
 @workflow(name="custom_retry")
-async def custom_retry(context, endpoint: str):
-    max_retries = 3
-    backoff = 1
-
-    for attempt in range(max_retries):
-        try:
-            response = await api.get(endpoint)
-            response.raise_for_status()
-            return {"success": True, "data": response.json()}
-
-        except TransientError as e:
-            if attempt < max_retries - 1:
-                logger.warning(f"Attempt {attempt + 1} failed, retrying...")
-                await asyncio.sleep(backoff)
-                backoff *= 2
-            else:
-                raise RuntimeError(f"Max retries exceeded: {e}")
-
-        except PermanentError:
-            raise  # Don't retry permanent errors
+async def custom_retry(endpoint: str):
+    async with httpx.AsyncClient() as client:
+        for attempt in range(3):
+            try:
+                response = await client.get(endpoint)
+                response.raise_for_status()
+                return {"success": True, "data": response.json()}
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code not in {500, 502, 503, 504} or attempt == 2:
+                    raise
+            except httpx.TransportError:
+                if attempt == 2:
+                    raise
+            await asyncio.sleep(2 ** attempt)
 ```
   </TabItem>
 </Tabs>
@@ -202,19 +198,21 @@ async def process_with_lock(context, resource_id: str):
 Obtain OAuth credentials through `integrations.get`:
 
 ```python
+import httpx
 from bifrost import UserError, integrations, workflow
 
 @workflow(name="graph_call")
-async def graph_call(context, user_id: str):
+async def graph_call(user_id: str):
     integration = await integrations.get("Microsoft")
 
     if not integration or not integration.oauth or not integration.oauth.access_token:
         raise UserError("Microsoft OAuth not configured")
 
     headers = {"Authorization": f"Bearer {integration.oauth.access_token}"}
-    user = await graph_api.get_user(user_id, headers=headers)
-
-    return {"user": user}
+    async with httpx.AsyncClient() as client:
+        response = await client.get(f"https://graph.microsoft.com/v1.0/users/{user_id}", headers=headers)
+        response.raise_for_status()
+        return {"user": response.json()}
 ```
 
 <Aside type="caution">
@@ -293,17 +291,23 @@ if not user_id or not isinstance(user_id, str):
 ### External API Calls
 
 ```python
-# ✅ Let exceptions bubble for API errors
-import httpx
+import logging
 
-try:
-    response = await api.get(endpoint)
-    response.raise_for_status()
-    result = response.json()
-except httpx.HTTPStatusError as e:
-    # Log context and re-raise
-    logger.error(f"API call failed: {e}", extra={"endpoint": endpoint})
-    raise
+import httpx
+from bifrost import workflow
+
+logger = logging.getLogger(__name__)
+
+@workflow
+async def fetch_json(endpoint: str):
+    async with httpx.AsyncClient() as client:
+        try:
+            response = await client.get(endpoint)
+            response.raise_for_status()
+            return response.json()
+        except httpx.HTTPStatusError as exc:
+            logger.error("External API returned HTTP %s", exc.response.status_code)
+            raise
 ```
 
 ### Resource Not Found

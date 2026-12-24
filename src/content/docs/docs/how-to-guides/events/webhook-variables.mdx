@@ -60,7 +60,7 @@ In addition to mapped input parameters, every event-triggered execution receives
 | `type` | `str \| null` | Event type string (e.g. `schedule.fired`; generic webhooks default to the string `"None"` when no event type is configured or found) |
 | `body` | `any` | Parsed event payload (dict, list, or string) |
 | `raw_body_base64` | `str \| null` | Base64-encoded original request bytes, when available |
-| `headers` | `dict \| null` | HTTP request headers, excluding credential headers such as `Authorization` and `Cookie` (null for schedule events) |
+| `headers` | `dict \| null` | HTTP request headers retained by the webhook adapter (null for schedule events) |
 | `received_at` | `str \| null` | ISO 8601 timestamp when the event was received |
 | `source_ip` | `str \| null` | IP address of the sender (null for schedule events) |
 
@@ -71,7 +71,7 @@ The `_event.body` always contains the parsed payload, even if you only mapped sp
 ## Accessing Event Data in Workflows
 
 ```python
-from bifrost import context
+from bifrost import context, workflow
 
 @workflow()
 async def handle_webhook():
@@ -82,7 +82,7 @@ async def handle_webhook():
     event = context.parameters.get("_event", {})
     event_id = event.get("id")
     event_type = event.get("type")
-    raw_body = event.get("body")
+    payload = event.get("body")
     headers = event.get("headers", {})
     received_at = event.get("received_at")
     source_ip = event.get("source_ip")
@@ -108,9 +108,7 @@ logger = logging.getLogger(__name__)
 async def audit_webhook():
     event = context.parameters["_event"]
 
-    logger.info(f"Received {event['type']} event from {event['source_ip']}")
-    logger.info(f"Headers: {event['headers']}")
-    logger.info(f"Body: {event['body']}")
+    logger.info("Received %s event %s", event["type"], event["id"])
 
     return {"event_id": event["id"], "received_at": event["received_at"]}
 ```

@@ -35,7 +35,7 @@ Set default values for the fields in the integration's configuration schema. A d
 
 1. Open the integration
 
-2. Open the **Defaults** popover and choose **Configure**
+2. Open the **Configuration** status control for API-key or custom credentials, or the **Defaults** popover for OAuth. Choose **Configure**.
 
 3. Fill in a default value for each schema field
 
@@ -67,17 +67,17 @@ Map each organization to its external entity:
 
 ## OAuth Configuration
 
-Configure OAuth for the integration, then connect each organization from the **Mappings** tab:
+1. Open the integration and select **Configure Instance**. Set **Authentication** to **OAuth** and save.
 
-1. Open the integration and configure its OAuth connection:
+2. Select **Set Up OAuth**, then enter the provider settings:
    - **Authorization URL**
    - **Token URL**
    - **Client ID** and **Client Secret**
    - **Scopes**
 
-2. Click **Create Connection**
+3. Click **Create Connection**.
 
-3. In the **Mappings** tab, use **Connect** on an organization to authorize its OAuth token
+4. In **Mappings**, select **Connect** for the organization and authorize its connection.
 
 Tokens are then available via `integration.oauth` in workflows.
 
