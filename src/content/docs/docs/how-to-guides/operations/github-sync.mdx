@@ -21,9 +21,12 @@ When a workspace is already connected, the tab shows the linked repository and b
 
 ## Connect a repository
 
-By default, Workspace Sync uses a GitHub App connection. Select an existing connection, or choose **GitHub App** to register one or resume its setup. Then pick a repository and branch; the branch defaults to the repository's default branch, then `main`, `master`, or the first listed branch.
+Select **Workspace Sync**, then give Bifrost access to the repository in one of two ways:
 
-You can instead use a personal access token: turn on the personal-token option, paste the token into **GitHub Personal Access Token**, and click **Validate**. Bifrost lists the repositories the token can reach and saves the token. In the token flow, click **Create New** to create a repository in your account.
+- **GitHub App.** Under **Connect With a GitHub App**, choose **Create a New App** or **Use Existing App** and complete the setup. Click **Authorize With GitHub**, install the App on the account that owns the repository, and click **Refresh Installations** if the installation is not listed. Select the installation and repository, then click **Use Selected Repository**.
+- **Personal access token.** Paste a token that can access the repository into **GitHub Personal Access Token** and click **Validate**. Bifrost saves the token and lists the repositories it can reach. Select one, or click **Create New** to create a repository in your account.
+
+Then choose the branch to sync with. With a GitHub App, Bifrost preselects the default branch of the repository. With a token, it preselects `main`, or `master` when there is no `main`.
 
 <Steps>
 
@@ -45,4 +48,4 @@ Once connected, all git operations happen in the Code Editor's **Source Control*
 
 ## Disconnect
 
-To remove the integration, click **Disconnect** on the connected card and confirm. This deletes the stored GitHub integration configuration and strips stored git credentials; saved connections and installed Solutions stay in place, and the workspace files stay in place. Reconnect by setting up access again — a GitHub App by default, or by validating a personal token if you use that option.
+To remove the integration, click **Disconnect** on the connected card and confirm. This deletes the GitHub configuration for the workspace and its stored credentials. The workspace files stay in place. To reconnect, connect a repository again with a GitHub App or a personal access token.
