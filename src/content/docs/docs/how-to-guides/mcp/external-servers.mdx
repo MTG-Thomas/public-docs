@@ -5,7 +5,7 @@ description: Register a server template, configure OAuth, create an org connecti
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-Bifrost can connect to remote MCP servers and surface their tools to your agents and chat. This page walks a platform admin through the full setup: register a server template, create a connection, configure visibility, and grant the connection to specific agents.
+Bifrost can connect to remote MCP servers and surface their tools to your agents and chat. This page walks you through the full setup: register a server template, create a connection, configure visibility, and grant the connection to specific agents.
 
 For the why and where this fits, see [MCP core concept](/docs/core-concepts/mcp/).
 
@@ -33,7 +33,7 @@ A server template captures the URL, OAuth provider, and discovery snapshot. A te
    - **Authorization code** — for servers that delegate to a user identity (M365 Graph, GitHub, anything with per-user consent). Bifrost uses PKCE for this flow.
    - **Client credentials** — for service-to-service flows where Bifrost authenticates as itself (an internal MCP gateway, a back-office bridge).
 
-5. Save. The template is now visible to every org's admins.
+5. Save. The new platform-level template is visible to every organization.
 
 </Steps>
 
