@@ -29,9 +29,11 @@ logger = logging.getLogger(__name__)
 @workflow(name="create_user", description="Create user")
 async def create_user(context: ExecutionContext, email: str):
     # Exception automatically caught and logged
-    user = await api.create_user(email)
-    logger.info(f"Created user: {user.id}")
-    return {"user_id": user.id}
+    response = await api.post("/api/users", json={"email": email})
+    response.raise_for_status()
+    user = response.json()
+    logger.info("Created user")
+    return {"user_id": user["id"]}
 ```
   </TabItem>
 
@@ -43,8 +45,9 @@ async def bulk_create(context: ExecutionContext, emails: list):
 
     for email in emails:
         try:
-            user = await api.create_user(email)
-            results["created"].append(user.id)
+            response = await api.post("/api/users", json={"email": email})
+            response.raise_for_status()
+            results["created"].append(response.json()["id"])
         except Exception as e:
             results["failed"].append({"email": email, "error": str(e)})
 
@@ -63,12 +66,15 @@ async def bulk_create(context: ExecutionContext, emails: list):
 Fail fast with input validation before processing:
 
 ```python
+from bifrost import UserError, workflow
+
 @workflow(name="send_email")
-@param("email", type="email", required=True)
 async def send_email(context, email: str, subject: str):
     # Validate inputs
+    if not email or "@" not in email:
+        raise UserError("A valid email address is required")
     if not subject:
-        raise ValueError("Subject is required")
+        raise UserError("Subject is required")
 
     # Proceed with valid inputs
     await send(email, subject)
@@ -76,7 +82,7 @@ async def send_email(context, email: str, subject: str):
 ```
 
 <Aside type="note">
-**Validation in @param**: Use `@param` validation rules when possible to fail before workflow execution starts.
+**Validation**: Parameters are derived from the function signature; there is no `@param` decorator. Validate inputs at the start of the workflow and raise `UserError` for invalid input.
 </Aside>
 
 ## Handle Specific Exceptions
@@ -118,8 +124,9 @@ async def bulk_process(context, items: list):
     # Process each item and track results
     for item in items:
         try:
-            result = await api.process(item)
-            results["processed"].append(result)
+            response = await api.post("/api/process", json={"item": item})
+            response.raise_for_status()
+            results["processed"].append(response.json())
             logger.info(f"Processed item {item.id}")
         except Exception as e:
             logger.error(f"Failed item {item.id}: {e}")
@@ -140,7 +147,7 @@ async def bulk_process(context, items: list):
 
 ## Retry with Backoff
 
-For transient errors, configure retry policy in the workflow settings or implement custom logic in the workflow body:
+For transient errors, implement custom retry logic in the workflow body:
 
 <Tabs>
   <TabItem label="Custom Retry" icon="seti:code">
@@ -154,8 +161,9 @@ async def custom_retry(context, endpoint: str):
 
     for attempt in range(max_retries):
         try:
-            result = await api.call(endpoint)
-            return {"success": True, "data": result}
+            response = await api.get(endpoint)
+            response.raise_for_status()
+            return {"success": True, "data": response.json()}
 
         except TransientError as e:
             if attempt < max_retries - 1:
@@ -191,27 +199,26 @@ async def process_with_lock(context, resource_id: str):
 
 ## OAuth Token Handling
 
-OAuth tokens are automatically refreshed by the engine:
+Obtain OAuth credentials through `integrations.get`:
 
 ```python
-from bifrost import oauth
+from bifrost import UserError, integrations, workflow
 
 @workflow(name="graph_call")
 async def graph_call(context, user_id: str):
-    # Get OAuth connection (automatically refreshes if expired)
-    conn = await oauth.get("microsoft")
+    integration = await integrations.get("Microsoft")
 
-    if not conn:
-        raise ValueError("Microsoft OAuth not configured")
+    if not integration or not integration.oauth or not integration.oauth.access_token:
+        raise UserError("Microsoft OAuth not configured")
 
-    headers = {"Authorization": f"Bearer {conn['access_token']}"}
+    headers = {"Authorization": f"Bearer {integration.oauth.access_token}"}
     user = await graph_api.get_user(user_id, headers=headers)
 
     return {"user": user}
 ```
 
 <Aside type="caution">
-Always check if `oauth.get()` returns `None` before using the token.
+Always check that `integrations.get()` returns an integration with an access token before using it. Bifrost refreshes tokens before they expire. If a provider rejects a token early, call `await integration.oauth.refresh()` and retry.
 </Aside>
 
 ## Logging Best Practices
@@ -223,10 +230,10 @@ logger = logging.getLogger(__name__)
 
 @workflow(name="example")
 async def example(context, param: str):
-    # Debug: Hidden from users, for developers only
+    # Debug: visible only with diagnostic access
     logger.debug(f"Processing param: {param}")
 
-    # Info: Visible to users, progress updates
+    # Info: progress updates
     logger.info(f"Started processing for org {context.org_id}")
 
     try:
@@ -241,7 +248,7 @@ async def example(context, param: str):
 ```
 
 <Aside type="tip">
-**Log Visibility**: `logger.debug()` is hidden from users. All other levels (`info`, `warning`, `error`) are visible in the UI.
+**Log Visibility**: `debug` entries and tracebacks are visible only to people with diagnostic access to the execution (`executions.read` for their own runs, or `executions.read.all`). Anyone who can open the execution can see `info`, `warning`, and `error` entries.
 </Aside>
 
 ## Error Response Format
@@ -280,19 +287,20 @@ Use consistent structure for partial failures:
 ```python
 # ✅ Raise for invalid input
 if not user_id or not isinstance(user_id, str):
-    raise ValueError("user_id must be a non-empty string")
-
-# ✅ Or use @param validation
-@param("user_id", type="string", required=True, validation={"min_length": 1})
+    raise UserError("user_id must be a non-empty string")
 ```
 
 ### External API Calls
 
 ```python
 # ✅ Let exceptions bubble for API errors
+import httpx
+
 try:
-    result = await external_api.call()
-except ApiError as e:
+    response = await api.get(endpoint)
+    response.raise_for_status()
+    result = response.json()
+except httpx.HTTPStatusError as e:
     # Log context and re-raise
     logger.error(f"API call failed: {e}", extra={"endpoint": endpoint})
     raise

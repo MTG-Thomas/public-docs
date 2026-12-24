@@ -11,7 +11,7 @@ Create integrations to connect Bifrost to external APIs with OAuth and configura
 
 <Steps>
 
-1. Navigate to **Settings** > **Integrations**
+1. Open **Integrations** in the sidebar
 
 2. Click **Create Integration**
 
@@ -19,32 +19,25 @@ Create integrations to connect Bifrost to external APIs with OAuth and configura
    - **Name**: Unique identifier (e.g., "Microsoft_Graph", "HaloPSA")
    - **Description**: What this integration connects to
 
-4. Configure the **Config Schema** (optional):
+4. Configure the **Configuration Schema** (optional):
    - Add fields like `base_url`, `api_key`, `tenant_id`
    - Set types: string, int, bool, json, or secret
 
-5. Link an **OAuth Provider** (optional):
-   - Select existing OAuth connection
-   - Or configure custom OAuth settings
-
-6. Save the integration
+5. Save the integration
 
 </Steps>
 
 ## Set Integration Defaults
 
-Configure default values that apply to all organizations:
+Set default values for the fields in the integration's configuration schema. A default applies to every organization that does not override that field:
 
 <Steps>
 
 1. Open the integration
 
-2. Go to **Configuration** tab
+2. Open the **Defaults** popover and choose **Configure**
 
-3. Fill in default values:
-   - Base URLs
-   - Default timeouts
-   - Shared API keys
+3. Fill in a default value for each schema field
 
 4. Save
 
@@ -60,43 +53,33 @@ Map each organization to its external entity:
 
 <Steps>
 
-1. In the integration, go to **Mappings** tab
+1. In the integration, go to the **Mappings** tab
 
-2. Click **Add Mapping**
+2. Find the organization in the list
 
-3. Select the **Organization**
+3. Set its **Entity ID** (tenant ID, company ID, etc.) using the entity input or selector
 
-4. Set the **Entity ID** (tenant ID, company ID, etc.)
+4. Use **Configure** on the organization to override config values specific to this org
 
-5. Override any config values specific to this org
-
-6. Optionally link an org-specific OAuth token
-
-7. Save
+5. If the integration uses OAuth, use **Connect** on the organization to connect its OAuth token
 
 </Steps>
 
 ## OAuth Configuration
 
-### Link Existing OAuth Provider
+Configure OAuth for the integration, then connect each organization from the **Mappings** tab:
 
-If you already have an OAuth connection:
-
-1. In integration settings, select **OAuth Provider**
-2. Choose from existing connections
-3. Tokens are automatically available via `integration.oauth`
-
-### Configure OAuth Inline
-
-For new OAuth connections:
-
-1. In integration OAuth settings, configure:
+1. Open the integration and configure its OAuth connection:
    - **Authorization URL**
    - **Token URL**
-   - **Client ID/Secret**
+   - **Client ID** and **Client Secret**
    - **Scopes**
 
-2. Click **Connect** to authorize
+2. Click **Create Connection**
+
+3. In the **Mappings** tab, use **Connect** on an organization to authorize its OAuth token
+
+Tokens are then available via `integration.oauth` in workflows.
 
 ## Config Schema Types
 
@@ -146,11 +129,9 @@ For APIs that serve multiple tenants:
 
 1. Create one integration (e.g., "HaloPSA")
 
-2. Set **Entity ID Name** (e.g., "Tenant ID")
+2. Create mappings for each organization with their tenant ID
 
-3. Create mappings for each organization with their tenant ID
-
-4. In workflows, `integration.entity_id` returns the correct tenant
+3. In workflows, `integration.entity_id` returns the correct tenant
 
 ```python
 # Each org gets their own tenant automatically

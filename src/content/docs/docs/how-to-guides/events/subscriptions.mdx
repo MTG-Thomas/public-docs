@@ -7,7 +7,7 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 
 A **subscription** binds an event source to a workflow or agent. Each subscription is org-scoped and maps fields from the inbound payload into the workflow or agent input.
 
-Subscriptions can also narrow the stream with an optional event-type filter and a payload filter. Both are evaluated before Bifrost queues a delivery, so non-matching events are skipped instead of fanning out.
+Subscriptions can also narrow the stream with an optional event-type filter, which you set in the dialog, and a payload filter (`filter_expression`, in JMESPath syntax), which you set through the API. Events that do not match are skipped instead of fanning out.
 
 ## Workflow vs Agent Targets
 
@@ -24,11 +24,11 @@ Subscriptions can also narrow the stream with an optional event-type filter and 
 
    ![Subscription List](../../../../../assets/public-docs/events/subscriptions-list.png)
 
-2. Pick **Workflow** or **Agent**, choose the target, and map payload fields into the target's input parameters using `{{ payload.<field> }}` expressions.
+2. Pick **Workflow** or **Agent** and choose the target. For a **Workflow**, map payload fields into its input parameters using `{{ payload.<field> }}` expressions. The Add Subscription dialog does not offer input mapping for an **Agent**.
 
    ![Add Subscription Dialog](../../../../../assets/public-docs/events/add-subscription-dialog.png)
 
-3. Save. The next inbound event matching this source dispatches the target. Recent deliveries appear in the source's delivery log.
+3. Save. The next inbound event matching this source dispatches the target. Deliveries can be viewed from the source's **Events** tab by opening an event.
 
 </Steps>
 
