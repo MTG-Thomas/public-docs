@@ -90,13 +90,17 @@ Show/hide fields based on other values:
 
 ```javascript
 // Show only if checkbox checked
-context.field.is_manager === true;
+context.field.is_manager === true
+```
 
+```javascript
 // Show for specific role
-context.field.role === "admin";
+context.field.role === "admin"
+```
 
+```javascript
 // Multiple conditions
-context.field.role === "admin" && context.field.department === "engineering";
+context.field.role === "admin" && context.field.department === "engineering"
 ```
 
 ### Linked Workflow
