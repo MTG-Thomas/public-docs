@@ -97,9 +97,12 @@ const { data } = useWorkflowQuery("workflow-uuid", { id }, { enabled: !!id });
 | `data` | `T \| null` | Result data |
 | `isLoading` | `boolean` | True while executing |
 | `isError` | `boolean` | True if failed |
-| `error` | `string \| null` | Error message |
+| `errorMessage` | `string \| null` | Error message |
+| `error` | `string \| null` | Deprecated alias of `errorMessage` |
 | `refetch` | `() => Promise<T>` | Re-execute |
 | `logs` | `StreamingLog[]` | Real-time logs |
+| `executionId` | `string \| null` | Current execution ID |
+| `status` | `ExecutionStatus \| null` | Status while a streamed execution is in progress; `null` for transient/sync executions, before streaming starts, and after the run finishes |
 
 Options: `{ enabled?: boolean }` -- set `false` to defer execution.
 
@@ -116,9 +119,14 @@ const result = await execute({ name: "New Item" });
 |----------|------|-------------|
 | `execute` | `(params?) => Promise<T>` | Run workflow |
 | `isLoading` | `boolean` | True while executing |
+| `isError` | `boolean` | True if the last execution failed |
 | `data` | `T \| null` | Last result |
-| `error` | `string \| null` | Error message |
+| `errorMessage` | `string \| null` | Error message |
+| `error` | `string \| null` | Deprecated alias of `errorMessage` |
+| `logs` | `StreamingLog[]` | Real-time logs |
 | `reset` | `() => void` | Reset state |
+| `executionId` | `string \| null` | Current execution ID |
+| `status` | `ExecutionStatus \| null` | Status while a streamed execution is in progress; `null` for transient/sync executions, before streaming starts, and after the run finishes |
 
 ---
 
@@ -387,7 +395,7 @@ interface Customer {
 
 export default function CustomersPage() {
   const { data, isLoading, refetch } = useWorkflowQuery("ef8cf1f2-b451-47f4-aee8-336f7cb21d33");
-  const deleteMutation = useWorkflowMutation("abc12345-delete-workflow-id");
+  const deleteMutation = useWorkflowMutation("00000000-0000-0000-0000-000000000002");
   const [deleting, setDeleting] = useState<string | null>(null);
 
   const customers: Customer[] = data?.customers || [];

@@ -3,7 +3,7 @@ title: Organizations Module
 description: SDK reference for organization CRUD operations
 ---
 
-The `organizations` module provides CRUD over organizations. All mutations require platform-admin privileges. `get()` works for any caller within scope.
+The `organizations` module provides CRUD over organizations. Reads require the `organizations.read` permission; mutations require the `organizations.readwrite` permission.
 
 ## Import
 
@@ -15,10 +15,10 @@ from bifrost import organizations
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `organizations.create()` | `Organization` | Create a new organization (admin only) |
+| `organizations.create()` | `Organization` | Create a new organization |
 | `organizations.get()` | `Organization` | Look up by ID |
-| `organizations.list()` | `list[Organization]` | List all organizations (admin only) |
-| `organizations.update()` | `Organization` | Patch fields (admin only) |
+| `organizations.list()` | `list[Organization]` | List active organizations |
+| `organizations.update()` | `Organization` | Patch fields |
 | `organizations.delete()` | `bool` | Soft-delete (sets `is_active=False`) |
 
 ## organizations.create()
@@ -60,7 +60,7 @@ print(org.name, org.domain)
 async def list() -> list[Organization]
 ```
 
-Returns every organization. Platform-admin only.
+Returns the active organizations the caller may view. Requires the `organizations.read` permission.
 
 ```python
 for org in await organizations.list():
@@ -73,7 +73,7 @@ for org in await organizations.list():
 async def update(org_id: str, **updates: Any) -> Organization
 ```
 
-Accepts `name`, `domain`, and `is_active` as keyword arguments. Other keys are ignored. Raises `ValueError` if the org is not found.
+Accepts `name`, `domain`, `is_active`, and `tags` as keyword arguments. `tags` replaces the organization's full tag list. Other keys are ignored. Raises `ValueError` if the org is not found.
 
 ```python
 await organizations.update("org-123", name="Acme Corporation", is_active=True)
@@ -95,4 +95,4 @@ await organizations.delete("org-123")
 
 ### Organization
 
-Defined in `bifrost.models`. Fields include `id`, `name`, `domain`, `is_active`, and timestamps. Provider/managed-org relationships are exposed where applicable; see `bifrost.models` for the canonical definition.
+Defined in `bifrost.models` with fields `id`, `name`, `domain`, `is_active`, `tags`, `created_by`, `created_at`, and `updated_at`.

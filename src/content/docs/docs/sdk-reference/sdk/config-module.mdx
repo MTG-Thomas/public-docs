@@ -106,12 +106,8 @@ print(cfg.api_url)
 # Dict access
 print(cfg["api_url"])
 
-# Check existence
-if "api_key" in cfg:
-    print("API key configured")
-
-# Iterate keys
-for key in cfg.keys():
+# Iterate keys via the underlying dict
+for key in cfg.data.keys():
     print(key)
 ```
 
@@ -149,8 +145,7 @@ class ConfigData(BaseModel):
     # Supports:
     # - cfg.key (dot notation)
     # - cfg["key"] (dict access)
-    # - "key" in cfg (membership)
-    # - cfg.keys() (iteration)
+    # - cfg.data (the underlying dict, for membership and iteration)
 ```
 
 ## Secrets

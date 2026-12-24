@@ -49,6 +49,7 @@ Watch only syncs code (`apps/`, `workflows/*.py`); it does not push `.bifrost/` 
 | `bifrost workflows revoke-role <ref> <role>` | Revoke a role's access to a workflow. | `bifrost workflows revoke-role billing.run analyst` |
 | `bifrost workflows list-orphaned` | List workflows whose backing file or function is missing. | `bifrost workflows list-orphaned` |
 | `bifrost workflows replace <ref> --path <file> --function-name <name> [--allow-type-change]` | Repoint an orphaned workflow at a new file/function. | `bifrost workflows replace billing.run --path workflows/billing-v2.py --function-name run` |
+| `bifrost workflows execute <ref> [--params <json> \| --params-file <file>] [--org <ref>]` | Execute a registered workflow remotely and stream its logs. | `bifrost workflows execute billing.run --params '{"name":"World"}'` |
 
 ## Services
 
@@ -140,12 +141,15 @@ Use singular `bifrost app` for the local lifecycle of an independent V2 App repo
 
 ## Events
 
-Event sources and subscriptions. There is no top-level `events delete` — use `bifrost api DELETE /api/events/...` for removal.
+Event sources and subscriptions.
 
 | Command | Description | Example |
 |---------|-------------|---------|
 | `bifrost events list-sources` | List event sources. | `bifrost events list-sources` |
 | `bifrost events get-source <ref>` | Show an event source by UUID or name. | `bifrost events get-source ticket-created` |
+| `bifrost events delete-source <ref>` | Delete an event source. The server unsubscribes the provider first and retains the source if provider cleanup fails. | `bifrost events delete-source ticket-created` |
+| `bifrost events resubscribe-source <ref>` | Replace an event source's external provider subscription. | `bifrost events resubscribe-source ticket-created` |
+| `bifrost events rotate-secret <ref>` | Generate a new signing secret for a webhook source. | `bifrost events rotate-secret ticket-created` |
 | `bifrost events create-source --name ... --source-type ... [--hmac-secret ...]` | Create an event source. | `bifrost events create-source --name ticket-created --source-type webhook` |
 | `bifrost events update-source <ref> [--name ...] [--hmac-secret ...]` | Update an event source. | `bifrost events update-source ticket-created --hmac-secret @secret.txt` |
 | `bifrost events list-subscriptions <source-ref>` | List subscriptions on a source. | `bifrost events list-subscriptions ticket-created` |

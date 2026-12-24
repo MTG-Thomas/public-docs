@@ -105,7 +105,7 @@ async def get_mapping(
 |-----------|------|-------------|
 | `name` | str | Integration name |
 | `scope` | str \| None | Organization scope (see below) |
-| `entity_id` | str | External entity ID to filter by |
+| `entity_id` | str \| None | External entity ID to filter by |
 
 Omit `scope` or pass `None` to use the current execution scope. Pass an organization UUID to select that organization for the call, subject to authorization.
 
@@ -137,6 +137,25 @@ async def find_mapping(
 
 The result status is `unique`, `ambiguous`, or `not_found_in_authorized_scope`. Only a unique result includes a mapping. A miss describes the caller’s authorized scope.
 
+### integrations.require_mapping()
+
+Resolve a verified provider entity to one authorized organization mapping. Returns the mapping only when `find_mapping()` returns a unique result for that entity with an organization. Global, missing, and ambiguous mappings raise an error.
+
+```python
+async def require_mapping(
+    name: str,
+    entity_id: str,
+    *,
+    instance: str | None = None,
+) -> IntegrationMappingResponse
+```
+
+#### Example
+
+```python
+mapping = await integrations.require_mapping("HaloPSA", entity_id="tenant-456")
+```
+
 ### integrations.upsert_mapping()
 
 Create or update an organization mapping for an integration.
@@ -160,8 +179,8 @@ async def upsert_mapping(
 | `name` | str | Integration name |
 | `scope` | str | Organization ID (**required**) |
 | `entity_id` | str | External entity ID (tenant, company, etc.) |
-| `entity_name` | str | Display name for the entity |
-| `config` | dict | Organization-specific configuration overrides |
+| `entity_name` | str \| None | Display name for the entity |
+| `config` | dict \| None | Organization-specific configuration overrides |
 
 #### Example
 
@@ -214,6 +233,7 @@ class IntegrationData(BaseModel):
     entity_name: str | None      # Display name for entity
     config: dict                  # Merged configuration (defaults + org overrides)
     oauth: OAuthCredentials | None
+    config_secret_keys: list[str] = []
 ```
 
 ### OAuthCredentials
@@ -253,8 +273,8 @@ class IntegrationMappingResponse(BaseModel):
     integration_id: str
     definition_id: str | None = None
     instance_key: str | None = None
-    organization_id: str
-    entity_id: str | None
+    organization_id: str | None
+    entity_id: str
     entity_name: str | None
     oauth_token_id: str | None
     config: dict
