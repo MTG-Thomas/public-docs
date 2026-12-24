@@ -17,7 +17,7 @@ Navigate to **Settings → Maintenance**, or go directly to `/settings/maintenan
 
 ![Maintenance tab showing the app dependency scan results](../../../../../assets/public-docs/operations/maintenance.png)
 
-The tab has three sections: **Export / Import** at the top, the **Maintenance Actions** checklist, and a **Scan Results** panel that fills in after a run.
+Above the maintenance tools, the tab also shows the **App SDK Upgrades** setting and the retention settings (**Artifact Retention**, **Audit Retention**, and **Run history**). Below those are the **Export / Import** card, the **Maintenance Actions** checklist, and a **Scan Results** panel that fills in after a run.
 
 ## Run a maintenance action
 
@@ -31,12 +31,12 @@ Indexes the platform documentation into the knowledge store so the chat assistan
 
 Re-scans every app's source for the workflows it calls and rebuilds the dependency graph that powers install-time validation and the "broken reference" warnings. The result panel summarizes apps scanned, files scanned, and dependencies rebuilt.
 
-If an app references a workflow that no longer exists, it shows up under **Missing workflow references**, grouped by app, with the exact file and the missing `workflow:<id>` reference:
+If an app references a workflow that no longer exists, it shows up under **Missing workflow references**, grouped by app, with the exact file and the missing reference as written in the app (a workflow name, UUID, or `path::function`):
 
 - Each broken reference means an app calls a workflow path that isn't present in the workspace — usually a renamed or deleted workflow.
 - Fix it by restoring the workflow, or by updating the app's call to the new path, then re-run the scan to confirm it's clean.
 
-A scan that finds issues also raises a workspace notification so the drift is visible outside this page.
+A scan that finds issues may raise a platform-admin notification so the drift is visible outside this page.
 
 ### Reimport from Repository
 
@@ -48,7 +48,7 @@ Reimport overwrites database entity records from the repository. Run it when the
 
 ## Export and import everything
 
-The **Export / Import** card at the top is a workspace-wide escape hatch:
+The **Export / Import** card is a workspace-wide escape hatch:
 
 - **Export All** downloads a ZIP archive of all platform data.
 - **Import All** opens a dialog to restore from a previous export.

@@ -30,14 +30,14 @@ Passkeys are a modern authentication method that replaces passwords:
 
    ![Add Passkey Dialog](../../../../../assets/public-docs/passkeys/add-dialog.png)
 
-4. Follow your browser/device prompts:
+4. Optionally enter a device name (e.g., "MacBook Pro", "iPhone"), then click **Register Passkey**
+
+   ![Name Passkey Prompt](../../../../../assets/public-docs/passkeys/name-prompt.png)
+
+5. Follow your browser/device prompts:
    - Touch fingerprint sensor
    - Use Face ID
    - Enter device PIN
-
-5. Name your passkey (e.g., "MacBook Pro", "iPhone")
-
-   ![Name Passkey Prompt](../../../../../assets/public-docs/passkeys/name-prompt.png)
 
 6. Passkey is registered
 
@@ -69,9 +69,8 @@ Register passkeys on multiple devices for backup access.
 
 View and manage your passkeys in **Settings** > **Security**:
 
-- **View registered passkeys**: See all devices
-- **Rename passkeys**: Give meaningful names
-- **Delete passkeys**: Remove compromised or old devices
+- **View registered passkeys**: See each passkey's name and creation date, and its last use when it has been used
+- **Remove passkeys**: Remove compromised or old devices
 
 ## Device Support
 
@@ -98,15 +97,11 @@ If you lose access to all devices with passkeys, you'll need an alternative logi
 
 ### Enable/Disable Passkeys
 
-Passkeys are enabled by default. Platform admins can configure authentication options in system settings.
+Passkey sign-in is enabled by default. Once a provider is configured, platform admins can turn it off with the **Passkey Sign-In** toggle in OAuth settings; the toggle is unavailable until a provider is configured.
 
 ### User Management
 
-View users' registered passkeys in user management. Admins can:
-
-- See how many passkeys a user has registered
-- Assist users who lose access
-- Revoke passkeys if needed
+Admins cannot view or individually revoke another user's passkeys. When **Reset MFA** is allowed, it removes all of a user's passkeys, along with their authenticator app, recovery codes, and remembered devices, and signs them out everywhere. Reset MFA is refused for a user who signs in only with a passkey and has no password or linked SSO account, so that user's passkeys are kept.
 
 ## Troubleshooting
 
