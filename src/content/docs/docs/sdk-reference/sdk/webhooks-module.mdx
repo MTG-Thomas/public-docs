@@ -36,13 +36,18 @@ Adapters are auto-discovered from `workspace/adapters/*.py`.
 Decorator that registers a `WebhookAdapter` subclass for discovery.
 
 ```python
-@adapter(name: str | None = None, integration: str | None = None)
+def adapter(
+    _cls: type | None = None,
+    *,
+    name: str | None = None,
+    integration: str | None = None,
+): ...
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `name` | str \| None | Unique adapter name. Defaults to the class name converted to snake_case (with `_adapter` suffix stripped). |
-| `integration` | str \| None | Required integration name (e.g. `"Microsoft"`). The platform passes the resolved integration into `subscribe`/`renew`/`unsubscribe`. |
+| `integration` | str \| None | Optional integration name (e.g. `"Microsoft"`). Stored in the decorator's `_adapter_metadata` only; it does not set `requires_integration`. Resolution for `subscribe`/`renew`/`unsubscribe` is based on the class attribute `requires_integration`, and returns `None` when that attribute is unset. |
 
 ```python
 from bifrost.webhooks import WebhookAdapter, adapter
@@ -64,7 +69,7 @@ Abstract base class for adapters. Subclass and implement `subscribe` and `handle
 | `name` | str | Set by `@adapter` decorator |
 | `display_name` | str | Human-readable name for the UI |
 | `description` | str | One-line description |
-| `requires_integration` | str \| None | Integration name to bind to (mirrors `@adapter(integration=)`) |
+| `requires_integration` | str \| None | Integration name to bind to. Set this class attribute separately; `@adapter(integration=)` does not set it. |
 | `config_schema` | dict | JSON Schema for adapter config |
 | `renewal_interval` | timedelta \| None | How often to call `renew()` (None = no renewal) |
 
@@ -141,7 +146,7 @@ async def handle_request(
 def generate_secret(length: int = 32) -> str
 ```
 
-Random hex secret of `length` characters.
+Random hex secret generated from `length // 2` bytes, so `length` characters when `length` is even.
 
 ```python
 @staticmethod
@@ -203,16 +208,30 @@ Incoming HTTP request data passed to `handle_request`.
 ### ValidationResponse / Deliver / Rejected
 
 ```python
-ValidationResponse(status_code: int, body: str, content_type: str = "text/plain", headers: dict | None = None)
-Deliver(data: dict, event_type: str | None = None, raw_headers: dict | None = None)
-Rejected(message: str, status_code: int = 400)
+@dataclass
+class ValidationResponse:
+    status_code: int
+    body: str
+    content_type: str = "text/plain"
+    headers: dict[str, str] | None = None
+
+@dataclass
+class Deliver:
+    data: dict[str, Any]
+    event_type: str | None = None
+    raw_headers: dict[str, str] | None = None
+
+@dataclass
+class Rejected:
+    message: str
+    status_code: int = 400
 ```
 
 ## Example
 
 ```python
 from bifrost.webhooks import (
-    WebhookAdapter, adapter, Deliver, Rejected, ValidationResponse,
+    WebhookAdapter, adapter, Deliver, Rejected, SubscribeResult, ValidationResponse,
 )
 
 @adapter(name="github")

@@ -15,7 +15,7 @@ from bifrost import executions
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `executions.list()` | `list[WorkflowExecution]` | List executions with optional filters |
+| `executions.list()` | `ExecutionList` | List execution summaries with optional filters and pagination |
 | `executions.get()` | `WorkflowExecution` | Get a single execution by ID |
 | `executions.get_current_logs()` | `list[ExecutionLog]` | Read logs from the current (or specified) execution's Redis stream |
 
@@ -28,20 +28,40 @@ async def list(
     start_date: str | None = None,
     end_date: str | None = None,
     limit: int = 50,
-) -> list[WorkflowExecution]
+    *,
+    workflow_id: str | None = None,
+    continuation_token: str | None = None,
+) -> ExecutionList
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `workflow_name` | str \| None | Filter by workflow name |
-| `status` | str \| None | Filter by status (e.g. `"Failed"`, `"Completed"`) |
+| `status` | str \| None | Filter by status (e.g. `"Failed"`, `"Success"`) |
 | `start_date` | str \| None | ISO-format lower bound on `started_at` |
 | `end_date` | str \| None | ISO-format upper bound on `started_at` |
-| `limit` | int | Max results (default 50, capped at 1000) |
+| `limit` | int | Results per page (default 50, capped at 1000) |
+| `workflow_id` | str \| None | Filter by workflow UUID. This keyword-only argument takes precedence over `workflow_name`. |
+| `continuation_token` | str \| None | Pass the previous page's token as a keyword argument to fetch the next page. |
+
+An `ExecutionList` is a list of `WorkflowExecution` summaries. Its `continuation_token` is `None` on the last page. Keep the same filters when requesting the next page.
 
 ```python
-recent = await executions.list(limit=10)
-failed_today = await executions.list(status="Failed", start_date="2026-04-25")
+failed = await executions.list(status="Failed", limit=10)
+if failed.continuation_token is not None:
+    next_page = await executions.list(
+        status="Failed",
+        limit=10,
+        continuation_token=failed.continuation_token,
+    )
+```
+
+In a summary, `input_data`, `result`, `logs`, and `variables` are `None`. To inspect a specific run, pass its `execution_id` to `executions.get()`.
+
+```python
+if failed:
+    detail = await executions.get(failed[0].execution_id)
+    print(detail.status, detail.duration_ms)
 ```
 
 ## executions.get()
@@ -50,7 +70,7 @@ failed_today = await executions.list(status="Failed", start_date="2026-04-25")
 async def get(execution_id: str) -> WorkflowExecution
 ```
 
-Raises `ValueError` if not found, `PermissionError` if access is denied.
+Raises `ValueError` if not found, `PermissionError` if access is denied, and `RuntimeError` if not authenticated.
 
 ```python
 detail = await executions.get("a1b2c3d4-...")
@@ -93,10 +113,11 @@ for entry in logs:
 | `workflow_name` | str | Workflow name |
 | `org_id` | str \| None | Organization ID |
 | `form_id` | str \| None | Form ID if triggered via form |
-| `executed_by` | str | User ID who executed |
-| `executed_by_name` | str | Display name |
+| `executed_by` | str \| None | User ID who executed |
+| `executed_by_name` | str \| None | Display name |
 | `status` | str | Current status |
-| `input_data` | dict | Input parameters |
+| `payload_archived` | bool | Whether the execution payload is archived |
+| `input_data` | dict \| None | Input parameters |
 | `result` | Any | Execution result |
 | `result_type` | str \| None | Hint for rendering result |
 | `error_message` | str \| None | Error if failed |
@@ -104,8 +125,9 @@ for entry in logs:
 | `started_at`, `completed_at` | datetime \| None | Timestamps |
 | `logs` | list[dict] \| None | Captured log entries |
 | `variables` | dict \| None | Runtime variables |
-| `session_id` | str \| None | CLI session ID |
-| `peak_memory_bytes`, `cpu_total_seconds` | resource metrics |
+| `peak_memory_bytes` | int \| None | Peak memory usage in bytes |
+| `process_rss_bytes` | int \| None | Process resident set size in bytes |
+| `cpu_total_seconds` | float \| None | Total CPU time in seconds |
 
 ### ExecutionLog
 

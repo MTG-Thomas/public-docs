@@ -19,8 +19,13 @@ from bifrost import agents
 | `agents.enqueue()` | Waits only for HTTP acceptance | `AgentRunHandle` |
 | `agents.get_run()` | Reads the durable run record | `AgentRun` |
 | `agents.wait()` | Waits for a previously queued run | Agent output or `AgentRunPending` |
+| `agents.get_addressed_result()` | Reads the committed result referenced by an agent event | `AgentAddressedResult` |
 
-All four methods are async. Awaiting `agents.enqueue()` waits for the short enqueue request, not for agent execution.
+All five methods are async. Awaiting `agents.enqueue()` waits for the short enqueue request, not for agent execution.
+
+For a new run, pass `agent_name` to `enqueue()` or `run()`. To process a message already appended to a thread, pass its `message_id`. A conversational turn requires a verified sender and can omit the agent name.
+
+For a structured job on an appended message, specify the agent and omit `respondent_user_id`. You can request a reply workflow or structured output, but you cannot combine `reply_workflow_id` and `output_schema` for that job.
 
 ### agents.enqueue()
 
@@ -28,11 +33,14 @@ Queue an agent run and return as soon as the API accepts it with HTTP 202.
 
 ```python
 async def enqueue(
-    agent_name: str,
-    input: dict | None = None,
+    agent_name: str | None = None,
+    input: dict[str, Any] | None = None,
     *,
-    output_schema: dict | None = None,
+    output_schema: dict[str, Any] | None = None,
     run_as: str | None = None,
+    message_id: str | None = None,
+    respondent_user_id: str | None = None,
+    reply_workflow_id: str | None = None,
 ) -> AgentRunHandle
 ```
 
@@ -40,10 +48,13 @@ async def enqueue(
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `agent_name` | str | Name of the agent to run |
-| `input` | dict | Structured input data for the agent |
-| `output_schema` | dict | JSON Schema for the expected output |
+| `agent_name` | str \| None | Agent to run. Required for ordinary calls and structured jobs. |
+| `input` | dict[str, Any] \| None | Structured input data for the agent |
+| `output_schema` | dict[str, Any] \| None | JSON Schema for the expected output |
 | `run_as` | str \| None | User ID the run acts as. See [Run As](#run-as). |
+| `message_id` | str \| None | ID of a previously appended thread message. |
+| `respondent_user_id` | str \| None | User ID of the person who can answer a question. Requires `message_id`. |
+| `reply_workflow_id` | str \| None | Workflow ID for the reply. Requires `message_id`. |
 
 #### Returns
 
@@ -54,6 +65,7 @@ An `AgentRunHandle` containing:
 | `run_id` | str | ID to pass to `agents.get_run()` |
 | `status` | `"queued"` | Initial durable status |
 | `run_as_user_id` | str \| None | The user the run acts as, or `None` when it acts as the caller |
+| `receipt_id` | str \| None | Receipt ID for an addressed run, or `None` for ordinary runs |
 
 The run row is committed before queue publication, so a returned `run_id` is immediately queryable even if a worker has not claimed it yet.
 
@@ -107,6 +119,24 @@ An `AgentRun` with status, input, output, error, usage, timing, and caller metad
 - `ValueError` — if the run does not exist
 - `PermissionError` — if the caller cannot access the run
 
+### agents.get_addressed_result()
+
+Read the committed result referenced by an agent event.
+
+```python
+async def get_addressed_result(receipt_id: str) -> AgentAddressedResult
+```
+
+#### Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `receipt_id` | str | Receipt ID returned by `agents.enqueue()` for an addressed run |
+
+#### Returns
+
+An `AgentAddressedResult` with the conversation address, provider message ID, and any reply, question, input request ID, or respondent user ID.
+
 ### agents.wait()
 
 Wait for a previously queued run without starting another one.
@@ -115,9 +145,9 @@ Wait for a previously queued run without starting another one.
 async def wait(
     run_id: str,
     *,
-    output_schema: dict | None = None,
+    output_schema: dict[str, Any] | None = None,
     timeout: float | None = None,
-) -> dict | str | AgentRunPending
+) -> dict[str, Any] | str | AgentRunPending
 ```
 
 `timeout` limits only this SDK wait. With no explicit timeout, the SDK waits for a terminal run status or until the enclosing workflow approaches its own deadline. Pass `output_schema` when resuming a run that requested structured output.
@@ -138,24 +168,30 @@ Execute an agent autonomously and wait for the result.
 
 ```python
 async def run(
-    agent_name: str,
-    input: dict | None = None,
+    agent_name: str | None = None,
+    input: dict[str, Any] | None = None,
     *,
-    output_schema: dict | None = None,
+    output_schema: dict[str, Any] | None = None,
     timeout: float | None = None,
     run_as: str | None = None,
-) -> dict | str | AgentRunPending
+    message_id: str | None = None,
+    respondent_user_id: str | None = None,
+    reply_workflow_id: str | None = None,
+) -> dict[str, Any] | str | AgentRunPending
 ```
 
 #### Parameters
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `agent_name` | str | Name of the agent to run |
-| `input` | dict | Structured input data for the agent |
-| `output_schema` | dict | JSON Schema for the expected output (agent will conform its response) |
+| `agent_name` | str \| None | Agent to run. Required for ordinary calls and structured jobs. |
+| `input` | dict[str, Any] \| None | Structured input data for the agent |
+| `output_schema` | dict[str, Any] \| None | JSON Schema for the expected output (agent will conform its response) |
 | `timeout` | float \| None | Optional maximum seconds to wait. Defaults to no SDK wait limit. This does not change the agent's execution limit. |
 | `run_as` | str \| None | User ID the run acts as. See [Run As](#run-as). |
+| `message_id` | str \| None | ID of a previously appended thread message. |
+| `respondent_user_id` | str \| None | User ID of the person who can answer a question. Requires `message_id`. |
+| `reply_workflow_id` | str \| None | Workflow ID for the reply. Requires `message_id`. |
 
 #### Returns
 
@@ -169,9 +205,10 @@ Inside a timed workflow, it reserves 15% of the configured time, clamped to 5–
 
 #### Raises
 
-- `RuntimeError` — if the agent run fails
+- `RuntimeError` — if the agent run fails, or if `run_as` was given and the server does not support Run As for agents
 - `BifrostAPIError` — if the API rejects the request, including an unknown agent
 - `AgentPausedError` — if the target agent is paused
+- `ValueError` — if `timeout` is negative
 
 #### Examples
 
@@ -249,8 +286,8 @@ Agent runs are bounded by two limits set on the agent configuration:
 
 | Limit | Description | Default | Max |
 |-------|-------------|---------|-----|
-| `max_iterations` | Max LLM call cycles per run | 50 | 200 |
-| `max_token_budget` | Max total tokens per run | 100,000 | 1,000,000 |
+| `max_iterations` | Max LLM call cycles per run | Unset (no limit) | 200 |
+| `max_token_budget` | Max total tokens per run | Unset (no limit) | 1,000,000 |
 
 If either limit is reached, the run completes with status `budget_exceeded`.
 
