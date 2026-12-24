@@ -141,7 +141,8 @@ async def list_inclusions(role_id: str) -> dict[str, Any]
 Returns direct, reverse, and effective role inclusions for the role. `effective_roles` contains roles reachable through inclusions and does not include `role_id` itself. Raises `ValueError` if not found.
 
 ```python
-inclusions = await roles.list_inclusions("role-123")
+# Replace the sample UUID with the role ID.
+inclusions = await roles.list_inclusions("00000000-0000-4000-8000-000000000001")
 ```
 
 ## roles.include()
@@ -153,7 +154,8 @@ async def include(role_id: str, included_role_id: str) -> None
 Include `included_role_id` in `role_id`. Repeating the operation is idempotent. Raises `ValueError` if not found.
 
 ```python
-await roles.include("role-123", "role-456")
+# Replace the sample UUIDs with role IDs.
+await roles.include("00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002")
 ```
 
 ## roles.exclude()
@@ -165,7 +167,8 @@ async def exclude(role_id: str, included_role_id: str) -> None
 Remove `included_role_id` from `role_id`. Repeating the operation is idempotent. Raises `ValueError` if not found.
 
 ```python
-await roles.exclude("role-123", "role-456")
+# Replace the sample UUIDs with role IDs.
+await roles.exclude("00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002")
 ```
 
 ## Types

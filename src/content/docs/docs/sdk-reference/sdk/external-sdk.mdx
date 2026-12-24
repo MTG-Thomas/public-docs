@@ -26,7 +26,7 @@ pip install http://localhost:3000/api/cli/download/bifrost-cli.tar.gz
 Authenticate with:
 
 ```bash
-bifrost login
+bifrost login --url https://your-bifrost-instance.com
 ```
 
 Login stores credentials for the instance. To select a different instance, set `BIFROST_API_URL`:
@@ -116,16 +116,18 @@ async def main():
 
     # Get developer context
     response = await client.get("/api/sdk/context")
+    response.raise_for_status()
     context = response.json()
     print(f"User: {context['user']['email']}")
-    print(f"Org: {context['organization']['name']}")
+    organization = context["organization"]
+    print(f"Org: {organization['name'] if organization else 'None'}")
 
 asyncio.run(main())
 ```
 
 ## Developer Context
 
-The developer context comes from your authenticated user. It returns the user's organization, `default_parameters` (always `{}`), and `track_executions` (`true`). There is no per-user default-organization override to configure. You can target another organization with the `scope` argument on SDK calls, or with `?org_id=<uuid>` on `GET /api/sdk/context`, only when that organization is within your current role reach; otherwise the request is rejected with 403.
+The developer context comes from your authenticated user. It returns the user's organization (or `null` for a user without one), `default_parameters` (always `{}`), and `track_executions` (`true`). There is no per-user default-organization override to configure. You can target another organization with the `scope` argument on SDK calls, or with `?org_id=<uuid>` on `GET /api/sdk/context`, only when that organization is within your current role reach; otherwise the request is rejected with 403.
 
 ## Example: Automation Script
 
@@ -170,7 +172,6 @@ When running inside a workflow vs externally:
 |---------|---------------------|----------------|
 | Context | Full execution context | Developer context only |
 | Auth | Automatic | `bifrost login` credentials |
-| File ops | Direct filesystem | API calls |
 | Config | Cached + buffered writes | Direct API calls |
 | OAuth | Integration OAuth data via `integrations.get()` | Integration OAuth data via `integrations.get()` |
 

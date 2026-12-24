@@ -125,7 +125,8 @@ async def require_active(emails: list[str], organization_id: str) -> UserPublic
 Looks up each supplied verified directory address. Every address that finds a user must be that user's email, and all found users must be the same active, verified, non-identity user in the given organization; distinct addresses therefore cannot all match the same user. It checks the home organization only and grants no impersonation rights. Raises `UserError` if no user matches or any check fails.
 
 ```python
-user = await users.require_active(["alice@example.com"], "org-123")
+# Replace the sample UUID with the home organization ID.
+user = await users.require_active(["alice@example.com"], "00000000-0000-4000-8000-000000000001")
 ```
 
 ## users.create_magic_link()
@@ -137,10 +138,11 @@ async def create_magic_link(
 ) -> MagicLoginLink
 ```
 
-Issues a sign-in link for the target user. Requires Issue Login Links in the recipient's organization. `display_name` overrides only the button label; `branding_app_slug` selects a readable app in that organization or a shared app.
+Issues a sign-in link for the target user. Requires Issue Login Links in the recipient's organization. A workflow also needs an explicit Issue Login Links grant and a run identity with that permission. `display_name` overrides only the button label; `branding_app_slug` selects a readable app in that organization or a shared app.
 
 ```python
-link = await users.create_magic_link("user-123")
+# Replace the sample UUID with the target user ID.
+link = await users.create_magic_link("00000000-0000-4000-8000-000000000001")
 ```
 
 ## users.revoke_magic_link()
@@ -152,7 +154,8 @@ async def revoke_magic_link(link_id: str) -> None
 Revokes an unused sign-in link.
 
 ```python
-await users.revoke_magic_link("link-123")
+# Replace the sample UUID with the issued link ID.
+await users.revoke_magic_link("00000000-0000-4000-8000-000000000001")
 ```
 
 ## Types

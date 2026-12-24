@@ -38,7 +38,6 @@ from bifrost import files
 | `files.stat()` | `dict` | Fetch file metadata |
 | `files.exists()` | `bool` | Check if a file exists |
 | `files.get_signed_url()` | `dict` | Generate a presigned S3 URL for direct upload/download |
-| `files.upload()` | `dict` | Upload bytes or a stream to managed storage |
 | `files.search()` | `dict` | Search workspace and Solution source |
 
 Methods with a `mode` argument default to `location="workspace"` and `mode="cloud"`. The `Mode` type accepts `"cloud"` and `"local"`. Signed URLs use cloud storage and default to `location="uploads"`.
@@ -239,23 +238,6 @@ async def stat(
 ```
 
 Returns a dictionary with `path`, `exists`, `version`, `size`, `last_modified`, and `updated_by`. The version is `sha256:` followed by the SHA-256 hex digest of the content.
-
-## files.upload()
-
-```python
-async def upload(
-    path: str,
-    source: bytes | AsyncIterable[bytes],
-    *,
-    size: int | None = None,
-    content_type: str = "application/octet-stream",
-    location: str = "workspace",
-    scope: str | None = None,
-    sha256: str | None = None,
-) -> FileUploadResult
-```
-
-Upload bytes or a known-length async stream. Pass `size` for a stream; for bytes it is inferred. Pass `sha256` to verify the source digest. Returns a dictionary with `path`, `size_bytes`, `sha256`, and `content_type`.
 
 ## files.search()
 

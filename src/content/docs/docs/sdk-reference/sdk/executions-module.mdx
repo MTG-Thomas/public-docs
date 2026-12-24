@@ -37,7 +37,7 @@ async def list(
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `workflow_name` | str \| None | Filter by workflow name |
-| `status` | str \| None | Filter by status (e.g. `"Failed"`, `"Completed"`) |
+| `status` | str \| None | Filter by status (e.g. `"Failed"`, `"Success"`) |
 | `start_date` | str \| None | ISO-format lower bound on `started_at` |
 | `end_date` | str \| None | ISO-format upper bound on `started_at` |
 | `limit` | int | Results per page (default 50, capped at 1000) |
@@ -121,8 +121,6 @@ for entry in logs:
 | `result` | Any | Execution result |
 | `result_type` | str \| None | Hint for rendering result |
 | `error_message` | str \| None | Error if failed |
-| `error_type` | str \| None | Error type if failed |
-| `details` | dict \| None | Additional execution details |
 | `duration_ms` | int \| None | Total duration |
 | `started_at`, `completed_at` | datetime \| None | Timestamps |
 | `logs` | list[dict] \| None | Captured log entries |

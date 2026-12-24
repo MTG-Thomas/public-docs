@@ -25,7 +25,6 @@ async def get(
     *,
     instance: str | None = None,
     on_missing: Literal["fail", "default"] = "fail",
-    personal: bool = False,
 ) -> IntegrationData | None
 ```
 
@@ -38,7 +37,6 @@ async def get(
 | `oauth_scope` | str \| None | Request a fresh token with a different scope in a client credentials flow. |
 | `instance` | str \| None | Stable instance key. Omit to use the Default connection. |
 | `on_missing` | `"fail"` or `"default"` | A missing named instance returns a 404 by default. Use `"default"` to explicitly use Default if that instance key is absent. |
-| `personal` | bool | Require the authorized user's personal OAuth credential. This never falls back to a shared service account. |
 
 Omit `scope` or pass `None` to use the current execution scope. Pass an organization UUID to select that organization for the call, subject to authorization.
 
@@ -251,7 +249,6 @@ class OAuthCredentials(BaseModel):
     access_token: str | None      # Decrypted
     refresh_token: str | None     # Decrypted
     expires_at: str | None        # ISO format
-    personal: bool = False
 
     async def refresh(self) -> OAuthCredentials
 ```
