@@ -40,7 +40,7 @@ Agents combine a system prompt, a set of workflows exposed as tools, optional kn
 
 2. Fill in name, description, and system prompt. The system prompt is the agent's instructions and personality.
 
-3. Set the **Access Level** (Public, Authenticated, or Role-based) and assign roles if applicable.
+3. Set the **Access Level** (Everyone, Everyone except external users, Role-based, or Private) and assign roles if applicable.
 
 4. Pick **Tools** (workflows tagged `is_tool=True` and any system tools).
 
@@ -54,9 +54,10 @@ Agents combine a system prompt, a set of workflows exposed as tools, optional kn
 
 | Level | Who can chat / run |
 |-------|-------------|
-| **Public** | Anyone, no auth |
-| **Authenticated** | Any logged-in user |
+| **Everyone** | Any logged-in user, including external (portal/guest) users |
+| **Everyone except external users** | Any logged-in user except external (portal/guest) users |
 | **Role-based** | Users with at least one assigned role |
+| **Private** | The agent's owner, plus users with `agents.read.all` (read) or `agents.readwrite.all` (write) |
 
 ## Exposing workflows as tools
 
@@ -150,9 +151,9 @@ Agent runs execute without a chat session. The agent receives input, runs a tool
 
 | Field | Default | Max | Purpose |
 |-------|---------|-----|---------|
-| `max_iterations` | 50 | 200 | Cap on LLM call cycles |
-| `max_token_budget` | 100,000 | 1,000,000 | Cap on total tokens |
-| `max_run_timeout` | unset | — | Optional hard time limit |
+| `max_iterations` | unset | 200 | Cap on LLM call cycles |
+| `max_token_budget` | unset | 1,000,000 | Cap on total tokens |
+| `max_run_timeout` | unset (1800s fallback) | — | Optional hard time limit |
 
 If either iterations or token budget is hit, the run finishes with status `budget_exceeded`.
 
@@ -183,7 +184,7 @@ async def triage_ticket(ticket_id: str):
 
 ### Queueing a run without waiting
 
-Use `agents.enqueue()` when the workflow only needs to submit the work. Awaiting it waits for the short HTTP 202 acceptance response, not for the agent to finish.
+Use `agents.enqueue()` when the workflow only needs to submit the work. Awaiting it returns as soon as the run is accepted, not when the agent finishes.
 
 ```python
 from bifrost import workflow, agents
@@ -207,12 +208,17 @@ async def queue_ticket_triage(ticket_id: str):
 The returned run has already been written with status `queued`, so it can be read immediately:
 
 ```python
-run = await agents.get_run(run_id)
+from bifrost import workflow, agents
 
-if run.status == "completed":
-    return run.output
-if run.status in {"failed", "timeout", "cancelled", "budget_exceeded"}:
-    raise RuntimeError(run.error or f"Agent run ended with {run.status}")
+@workflow
+async def read_triage_result(run_id: str):
+    run = await agents.get_run(run_id)
+
+    if run.status == "completed":
+        return run.output
+    if run.status in {"failed", "timeout", "cancelled", "budget_exceeded"}:
+        raise RuntimeError(run.error or f"Agent run ended with {run.status}")
+    return {"run_id": run_id, "status": run.status}
 ```
 
 Poll with a delay when the caller needs to wait later. Avoid a tight loop; one request per second is usually sufficient.
@@ -232,6 +238,9 @@ Poll with a delay when the caller needs to wait later. Avoid a tight loop; one r
 ### Triggering from the API
 
 ```python
+import requests
+
+# Set api_url to your Bifrost URL and token to an access token.
 response = requests.post(
     f"{api_url}/api/agent-runs/execute",
     json={
@@ -260,7 +269,7 @@ Delegation creates child `AgentRun` rows linked via `parent_run_id`. Child runs 
 - **Cancel**: stops a running agent. Status transitions `running` → `cancelling` → `cancelled`. Cancellation is checked before each iteration, during tool execution, and via a background watcher.
 - **Rerun**: re-executes a finished run with the same input. Creates a new run with `trigger_type="rerun"`.
 
-Both are exposed in the run detail UI and via `POST /api/agent-runs/{run_id}/cancel` / `POST /api/agent-runs/{run_id}/rerun`.
+Rerun is available on the run detail page and through `POST /api/agent-runs/{run_id}/rerun`. Cancel a run through `POST /api/agent-runs/{run_id}/cancel`.
 
 ## Run observability
 
@@ -283,8 +292,9 @@ The Coding Agent is a built-in platform agent for creating and editing Bifrost w
 
 | Tool | Purpose |
 |------|---------|
-| `list_content` | List files by entity (`app_file`, `workflow`, `module`) |
-| `search_content` | Regex search with context lines |
+| `list_content` | List files, optionally filtered by path prefix |
+| `bifrost_file_search` | Search workspace and Solution source like grep |
+| `get_content` | Read a file's full content |
 | `read_content_lines` | Read a specific line range |
 | `patch_content` | Surgical string replacement |
 | `replace_content` | Full content replacement / create new file |

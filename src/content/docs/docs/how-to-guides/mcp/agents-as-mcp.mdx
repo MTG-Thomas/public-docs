@@ -19,7 +19,7 @@ Use it to:
 
 ## How agent-scoped endpoints work
 
-The Bifrost MCP server handles requests to `https://your-instance/mcp/{agent_id}` as an agent-scoped native surface. It scopes the tool list to that agent's configured workflow tools and `system_tools`, then applies the connecting user's access on every request.
+The Bifrost MCP server handles requests to `https://your-instance/mcp/{agent_id}` as an agent-scoped native surface. It scopes the tool list to that agent's active workflow tools of type `tool` and its `system_tools` — plus `search_knowledge` automatically when the agent has knowledge sources — then applies the connecting user's access and any global MCP allowlist/blocklist on every request.
 
 OAuth discovery is served per-agent at `/.well-known/oauth-authorization-server/mcp/{agent_id}` and `/.well-known/oauth-protected-resource/mcp/{agent_id}` — clients that perform path-aware discovery (Claude, Cursor) will use the correct endpoints automatically.
 
@@ -27,7 +27,7 @@ OAuth discovery is served per-agent at `/.well-known/oauth-authorization-server/
 
 <Steps>
 
-1. Confirm the global MCP server is enabled in **Settings → MCP**. Per-agent endpoints share the same OAuth provider as the root endpoint.
+1. Confirm the global MCP server is enabled in **Settings → MCP**, and check for any global allowlist or blocklist that would filter this agent's tools. Per-agent endpoints share the same OAuth provider as the root endpoint.
 
 2. On the agent detail page, copy the agent's UUID from the URL bar (`/agents/{id}`). This is the path component for the MCP URL.
 
@@ -63,7 +63,7 @@ The agent's **Access Level** still applies. If the agent is **Role-based**, the 
 
 ## Example: a triage agent inside Claude
 
-Imagine you have `ticket-triage-agent` configured in Bifrost with three tools: `lookup_customer`, `get_ticket`, and `update_ticket`. Publishing it as MCP gives Claude exactly those three tools — not the full Bifrost surface.
+Imagine you have `ticket-triage-agent` configured in Bifrost with three workflow tools: `lookup_customer`, `get_ticket`, and `update_ticket`, and no `system_tools` or knowledge sources. Publishing it as MCP gives Claude exactly those three tools — not the full Bifrost surface.
 
 A user in Claude can now say:
 

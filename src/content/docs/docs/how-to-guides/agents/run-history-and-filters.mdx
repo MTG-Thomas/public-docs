@@ -15,9 +15,9 @@ Every agent run is tracked with full step-level observability. The Runs tab on t
 
 1. Open the agent's **Runs** tab.
 
-2. Type into the search box. Search runs full-text across the `asked` summary, `did` summary, input payload, and final output.
+2. Type into the search box. Search runs full-text across the `asked` summary, `did` summary, error, caller, and metadata.
 
-3. Combine search with verdict and metadata filters — they stack.
+3. On an agent's Runs tab, combine search with verdict and metadata filters — they stack.
 
 </Steps>
 
@@ -25,11 +25,11 @@ Every agent run is tracked with full step-level observability. The Runs tab on t
 
 <Steps>
 
-1. Use the **Verdict** filter to show only thumbs-up, thumbs-down, or unreviewed runs.
+1. On an agent's Runs tab, use the **Verdict** filter to show only Good, Wrong, or Unreviewed runs. Unreviewed means completed runs with no verdict — running or queued runs without a verdict do not appear under Unreviewed. The global History → Agents view has no verdict filter.
 
-2. The Tune workbench and Review flipbook both default to `verdict=down` — this filter is the global view of the same set.
+2. The Tune workbench and Review flipbook both show `verdict=down` runs.
 
-3. Clear the filter to see every run regardless of review state.
+3. Choose **All verdicts** to see every run regardless of review state.
 
 </Steps>
 
@@ -37,11 +37,11 @@ Every agent run is tracked with full step-level observability. The Runs tab on t
 
 <Steps>
 
-1. Add metadata filters to scope by `trigger_type` (manual, webhook, schedule, workflow, rerun, delegation), status, model, or caller.
+1. On an agent's Runs tab, add metadata filters on captured run metadata (exact match or case-insensitive substring). The global History → Agents view instead filters by agent, status, date range, and organization — it has no verdict or metadata filter.
 
-2. Combine with verdict and search to drill into a specific scenario — e.g., "all webhook-triggered runs that were flagged in the last 7 days."
+2. Combine metadata filters with verdict and search to drill into a specific scenario.
 
-3. Filters persist in the URL so you can share a filtered view.
+3. The global view's agent, status, search, date, and organization filters persist in the URL so you can share a filtered view. The Runs tab's verdict and metadata filters are not in the URL.
 
 </Steps>
 
@@ -63,7 +63,7 @@ Every agent run is tracked with full step-level observability. The Runs tab on t
 
 <Steps>
 
-1. On the run detail page, click **Rerun**. This works on completed, failed, and cancelled runs.
+1. On the run detail page, click **Rerun**. Addressed turns cannot be rerun from history.
 
 2. Bifrost creates a new run with the same input, `trigger_type="rerun"`, and links back to the original. You're navigated to the new run.
 
@@ -75,11 +75,11 @@ Every agent run is tracked with full step-level observability. The Runs tab on t
 
 <Steps>
 
-1. While a run is in `running` status, the run detail page exposes a **Cancel** button.
+1. The run detail page does not expose a **Cancel** button. Cancellation is available through the cancel endpoint for queued or running runs.
 
-2. The run transitions `running` → `cancelling` → `cancelled`. Cancellation is checked before each iteration, during tool execution, and via a background watcher.
+2. A cancel request moves a running run to `cancelling`, then to `cancelled`.
 
-3. Cancelled runs can be rerun like any other terminal state.
+3. Cancelled runs can be rerun.
 
 </Steps>
 
@@ -87,16 +87,16 @@ Every agent run is tracked with full step-level observability. The Runs tab on t
 
 <Steps>
 
-1. If a run's `asked` / `did` summary failed to generate, the run detail sidebar shows a **Regenerate** card. Platform admins also see this card on healthy runs.
+1. Users with run read/write permission see a **Regenerate** button on healthy runs in the run detail sidebar. When a summary has failed or is pending, the review panel shows **Regenerate** instead; the sidebar card is hidden while a summary is failed or in flight.
 
-2. Click **Regenerate** to re-queue the summarizer. The page polls and updates when the new summary lands.
+2. Click **Regenerate** to re-queue the summarizer. The page updates when the new summary lands.
 
 3. Summaries cost a small amount per run — the **Spend (7d)** card on the fleet dashboard reflects regen cost.
 
 </Steps>
 
 <Aside type="note">
-For bulk summary backfill (across many runs at once), use the **Backfill summaries** button on the fleet dashboard. It shows a cost estimate up front before queuing.
+For bulk summary backfill (across many runs at once), use the **Resummarize runs** button on the fleet dashboard. It shows a cost estimate up front before queuing.
 </Aside>
 
 ## Open the global runs view
@@ -105,7 +105,7 @@ For bulk summary backfill (across many runs at once), use the **Backfill summari
 
 1. Click **All runs** in the agent fleet header (or open `/history?type=agents`).
 
-2. The global view spans every agent and supports the same search/verdict/metadata filters plus an agent picker.
+2. The global view spans every agent and supports search, status, date range, and an agent picker. It does not support verdict or metadata filters.
 
 3. Use it for fleet-wide audits, ROI analysis, and finding runs across agents you don't remember the name of.
 
