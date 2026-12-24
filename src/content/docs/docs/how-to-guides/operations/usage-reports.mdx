@@ -7,56 +7,48 @@ import { Aside } from '@astrojs/starlight/components';
 
 Bifrost ships two complementary reporting surfaces:
 
-- **Usage Reports** (`/usage`) — what the platform actually consumed: AI tokens, AI dollars, CPU seconds, peak RSS, knowledge storage. Useful for **cost** conversations.
+- **Usage Reports** (`/reports/usage`) — AI spend, logical storage, workflow CPU, and app sessions. Useful for **cost** conversations.
 - **ROI Reports** (`/reports/roi`) — how much human time and dollar value the platform saved. Useful for **value** conversations.
 
-Both surfaces are visible to platform admins for any org; org admins see only their own org's slice.
+Usage Reports requires the `metrics.read` permission at the global target; ROI Reports requires `reports.read`. Organization selection is limited to organizations where the viewer holds the report's read permission.
 
 ## Usage Reports
 
-Navigate to **Reports → Usage Reports**, or go directly to `/usage`.
+Navigate to **Reports → Usage**, or go directly to `/reports/usage`.
 
 ![Usage Reports overview](../../../../../assets/public-docs/operations/usage-reports-overview.png)
 
 ### Filters
 
-The **Report Period** card at the top controls everything below it:
+The date-range controls at the top control the reports below them:
 
-- **Date range** — defaults to last 30 days. The trends chart respects this range; the workflow / conversation / agent tables sum across it.
-- **Source tabs** — `All`, `Executions`, `Chat`, `Agents`. Toggling source hides irrelevant tables (e.g. **Chat** hides the workflow table) so you can focus on one cost driver at a time.
-- **Organization** (platform admins) — filter to a single org or look across all orgs at once. Choosing **All organizations** also surfaces a **By Organization** table at the bottom.
+- **Date range** — defaults to the last 30 days (today and the previous 29 days). The daily trend and ranking tables use this range.
+- **Reporting views** — **Overview**, **AI Spend**, **Storage**, **Workflows**, and **Activity**. The **AI Spend** view has a **Source** control with **All Sources**, **Agents**, **Workflows**, and **Chat**, and a **Group By** control (for example, Resource + Model, Model, Agent + Model, Workflow, Conversation, or Organization).
+- **Organization** — filter to a single organization or use **All Organizations**. The Overview ranking is **Usage by Organization**, showing the organizations in scope.
 
-### Summary cards
+### Overview totals
 
-Across the top: **Total AI cost**, **Input tokens**, **Output tokens**, **AI calls**, **Total CPU seconds**, **Peak memory**. The cards reflect the active filters.
+The Overview shows four totals for the selected period: **AI Spend**, **Logical Storage**, **Workflow CPU**, and **App Sessions**. Each total reflects the active date range and organization selection.
 
-### Trends chart
+### Daily trend
 
-A daily line chart of AI cost and token usage across the date range. Use it to spot:
+The Overview shows a daily bar chart for one selected category (AI Spend, Logical Storage, Workflow CPU, or App Sessions) across the date range. Dates are shown in UTC. Selecting a day narrows the view to that day.
 
-- A sudden cost spike on a single day (usually a runaway agent or a misconfigured workflow firing on every webhook)
-- A weekly weekend dip (normal — the chart is in UTC, so weekend = expected)
-- A gradual climb (capacity planning signal)
-
-### By-workflow / By-conversation / By-agent tables
+### Rankings
 
 ![Per-model AI cost grouping](../../../../../assets/public-docs/operations/usage-reports-by-model.png)
 
-Each table sorts by AI cost descending. The **AI cost** column is broken out **per model** — you'll see Claude Opus, Sonnet, GPT-4o, etc. listed separately for the same workflow if it called more than one provider during the date range. This makes it obvious when a workflow is paying Opus prices for a Haiku-class job.
+Each ranking view can be sorted by its available ranking options. In **AI Spend**, grouping by **Resource + Model**, **Model**, **Agent + Model**, **Workflow**, **Conversation**, or **Organization** breaks AI cost out by the selected dimension. Only the groupings that include **Model** show separate rows per model.
 
-Provider pricing is **auto-synced** — Bifrost periodically refreshes its model price table from a central source, so cost numbers reflect current per-token rates without operator intervention. There is no manual step to keep pricing accurate.
+When a model has no price yet, Bifrost adds one from its model catalog the first time the model is used. Existing prices, including any you enter yourself, are never overwritten, so update them in the AI pricing settings when a provider changes its rates.
 
-### By-organization table
+### Storage and activity
 
-Visible only when **Organization** is set to *All organizations*. Sorts orgs by their AI spend so you can identify the heavy hitters across a multi-tenant deployment.
+The **Storage** view can be filtered by **All Storage**, **Tables**, **Files**, **Knowledge Store**, or **Archives** (platform admins with no organization selected also see **Postgres** and **Scope Review**). The **Activity** view can be filtered by resource type, including **Apps**, **Tables**, **Knowledge Store**, **Files**, **Agents**, **Workflows**, and **Forms**.
 
-### Knowledge storage table
+### Example data
 
-Shows S3 / vector-DB bytes consumed per knowledge collection. Useful when storage costs become a line item.
-
-### Demo Mode
-
-Platform admins see a **Show Demo Data** toggle in the header. Flipping it on replaces the real data with deterministic sample data — handy for screenshots or demos when your real data is sparse or sensitive. The amber banner makes it obvious you're in demo mode.
+The header has a **Show example data** toggle. Turning it on replaces live data with example data and shows a banner stating that example data is shown for layout exploration only.
 
 ## ROI Reports
 
@@ -64,50 +56,39 @@ Navigate to **Reports → ROI**, or go directly to `/reports/roi`.
 
 ![ROI Reports overview](../../../../../assets/public-docs/operations/roi-reports-overview.png)
 
-ROI is configured per workflow at authoring time:
+ROI is configured per workflow in the workflow editor's **Economics** tab: **Time Saved (minutes per execution)** and **Value (per execution)**. The `@workflow` decorator does not accept ROI arguments; passing `time_saved` or `value` logs a warning and is ignored.
 
-```python
-@workflow(
-    roi_minutes_saved=15,
-    roi_dollar_value=25,
-)
-async def triage_ticket():
-    ...
-```
+Only successful executions add the workflow's configured time saved and value to the totals. The page surfaces:
 
-Each successful execution multiplies its workflow's `roi_minutes_saved` and `roi_dollar_value` into the totals you see on the report. The page surfaces:
-
-- **Total time saved** (hours)
-- **Total dollar value**
-- **Trend chart** — daily roll-up
-- **By workflow** table — sortable by executions, time, or value
-- **By organization** table — when scoped to all orgs
-- **Export** — download the current view as CSV
+- **Total Executions**, **Total Time Saved** (hours), and **Total Value**
+- **ROI Over Time** — daily roll-up
+- **ROI by Workflow** table, with an **Export CSV** button
+- **ROI by Organization** table, with an **Export CSV** button
 
 <Aside>
-ROI numbers are only as accurate as the per-workflow estimates. Treat them as a **direction-of-travel** signal, not a forensic accounting record. A workflow that runs but produces a no-op result still bumps the counters — you're responsible for marking it `success` or `failure` correctly inside the workflow body.
+ROI numbers are only as accurate as the per-workflow estimates. Treat them as a **direction-of-travel** signal, not a forensic accounting record. Only executions with a successful status add time saved and value; failed, timed-out, and cancelled executions do not.
 </Aside>
 
 ## Where agent costs land
 
-Autonomous agent runs generate `AIUsage` rows that roll into both reports:
+Autonomous agent runs generate `AIUsage` rows that roll into Usage Reports and agent spend summaries:
 
-- **Usage Reports** → the **By Agent** table groups by `agent_id`, with per-model breakdown.
-- The **Spend (7d)** card on each agent's detail page (`/agents/:id`) reads from `AgentStats.total_cost_7d`, which is the same `AIUsage` data summed over the trailing 7 days. Backfilling summaries on N runs (via `POST /api/agent-runs/backfill-summaries`) will move that card by roughly `N × (avg summarizer cost per run)` — the API surfaces a cost estimate before you confirm.
+- **Usage Reports** → the **AI Spend** view can group by **Agent + Model**.
+- The **Spend (7d)** card on an agent's detail page reads from `AgentStats.total_cost_7d`, which sums `AIUsage` over the trailing 7 days. Backfilling summaries on N runs (via `POST /api/agent-runs/backfill-summaries`) will move that card by roughly `N × (avg summarizer cost per run)` — the backfill confirmation shows a cost estimate before you confirm.
 
 ## Common questions
 
 **"Why is this workflow's AI cost so high?"**
-Open Usage Reports → set Source to **Executions** → expand the workflow row to see the per-model breakdown. If 90% of the cost is on Opus calls, the workflow is over-modeling — refactor it to route easy paths to a cheaper model.
+Open Usage Reports → choose **AI Spend** → set **Source** to **Workflows**. The default **Resource + Model** grouping shows the per-model breakdown. Changing **Group By** resets **Source** to **All Sources**.
 
 **"How much did we spend last month?"**
-Set the date range to the previous month, leave Source on **All**, organization on **All organizations**. The **Total AI cost** summary card is your number.
+Set the date range to **Last Month** and organization to **All Organizations**. The **AI Spend** total in the Overview is your number.
 
 **"Is the platform paying for itself?"**
-Compare **Total AI cost** in Usage Reports against **Total dollar value** in ROI Reports for the same date range. A 10× or better ratio is the typical signal that automation is earning its keep.
+Compare **AI Spend** in Usage Reports against **Total Value** in ROI Reports for the same date range.
 
 ## See also
 
 - [Diagnostics](/docs/how-to-guides/operations/diagnostics/) — CPU and memory at the worker level
 - [Audit Log](/docs/how-to-guides/operations/audit-log/) — control-plane events
-- [Decorators reference](/docs/sdk-reference/sdk/decorators/) — `roi_minutes_saved`, `roi_dollar_value`, `category`
+- [Decorators reference](/docs/sdk-reference/sdk/decorators/) — `category`
