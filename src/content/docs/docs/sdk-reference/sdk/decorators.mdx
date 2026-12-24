@@ -31,11 +31,11 @@ This automatically:
 
 ```python
 @workflow(
-    name: str | None = None,           # Auto-derived from function name
-    description: str | None = None,    # Auto-derived from docstring
-    category: str = "General",
-    tags: list[str] | None = None,
-    is_tool: bool = False,
+    name=None,           # Auto-derived from function name
+    description=None,    # Auto-derived from docstring
+    category="General",
+    tags=None,
+    is_tool=False,
 )
 ```
 
@@ -117,10 +117,10 @@ async def search_customers(query: str, limit: int = 10):
 
 ```python
 @tool(
-    name: str | None = None,
-    description: str | None = None,
-    category: str = "General",
-    tags: list[str] | None = None,
+    name=None,
+    description=None,
+    category="General",
+    tags=None,
 )
 ```
 
@@ -187,8 +187,10 @@ Registers a function that provides dynamic options for form fields.
 
 ```python
 @data_provider(
-    name: str | None = None,
-    description: str | None = None
+    name=None,
+    description=None,
+    category="General",
+    tags=None,
 )
 ```
 
@@ -198,6 +200,8 @@ Registers a function that provides dynamic options for form fields.
 |-----------|------|---------|-------------|
 | `name` | str | None | Unique provider identifier (auto-derived from function name if not provided) |
 | `description` | str | None | Description of what data it provides (auto-derived from docstring if not provided) |
+| `category` | str | "General" | Category for grouping |
+| `tags` | list | None | Tags for filtering and search |
 
 ### Examples
 
@@ -257,19 +261,18 @@ async def get_licenses():
 
 ### Caching
 
-Data provider results are cached in Redis to reduce API calls and speed up form loads. The cache key includes the organization, the provider name, and a hash of the input parameters, so different inputs produce different cache entries:
+Data provider results are cached in Redis to reduce API calls and speed up form loads. The cache key includes the cache version, the organization scope (`org:{org_id}` or `global`), the workflow ID, an authority fingerprint, and a hash of the input parameters, so different inputs produce different cache entries:
 
 ```
-bifrost:org:{org_id}:dp:{provider_name}:{param_hash}
+bifrost:v3:{org:{org_id}|global}:dp:{workflow_id}:{authority_fingerprint}:{param_hash}
 ```
 
 The cache TTL is configured on the workflow record via the UI/API, not the decorator. The default is 300 seconds (5 minutes); valid values are 0 to 86400 (24 hours). Update it via:
 
 - **UI:** Workflow detail page → Cache TTL field
 - **API:** `PATCH /api/workflows/{id}` with `cache_ttl_seconds: <int>`
-- **MCP:** the `update_workflow` tool with `cache_ttl_seconds`
 
-Setting `cache_ttl_seconds=0` disables caching for that provider. Stampede protection (Redis SETNX locks) ensures only one worker computes a given cache key at a time.
+Setting `cache_ttl_seconds=0` disables caching for that provider.
 
 <Aside type="caution">
 Passing `cache_ttl=` (or any other unknown keyword) directly to the `@data_provider` decorator is ignored with a warning. All execution configuration -- TTL, timeout, schedule, access level, and endpoint exposure -- is managed via the UI/API, not the decorator.

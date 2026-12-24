@@ -361,14 +361,17 @@ where={"amount": {"gte": 100, "lt": 1000}}
 where={"status": {"ne": "deleted"}}
 ```
 
-### LIKE Patterns
+### Substring Patterns
 
 ```python
-# Case-sensitive LIKE
-where={"name": {"like": "%acme%"}}
+# Case-insensitive substring match
+where={"name": {"contains": "acme"}}
 
-# Case-insensitive LIKE (recommended)
-where={"name": {"ilike": "%acme%"}}
+# Case-insensitive prefix match
+where={"name": {"starts_with": "acme"}}
+
+# Case-insensitive suffix match
+where={"name": {"ends_with": "corp"}}
 ```
 
 ### IN Lists
@@ -396,7 +399,7 @@ results = await tables.query("orders", where={
     "status": "active",
     "amount": {"gte": 100, "lt": 10000},
     "category": {"in": ["electronics", "software"]},
-    "customer_name": {"ilike": "%corp%"}
+    "customer_name": {"contains": "corp"}
 })
 # SQL: WHERE status = 'active'
 #      AND amount >= 100 AND amount < 10000
@@ -416,6 +419,8 @@ class TableInfo(BaseModel):
     table_schema: dict[str, Any] | None
     organization_id: str | None
     created_by: str | None
+    created_at: datetime | None
+    updated_at: datetime | None
 ```
 
 ### DocumentData

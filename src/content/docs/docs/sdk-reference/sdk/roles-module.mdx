@@ -3,7 +3,16 @@ title: Roles Module
 description: SDK reference for role CRUD and user/form assignments
 ---
 
-The `roles` module provides CRUD over roles plus user and form assignment helpers. Mutations require platform-admin or organization-admin privileges; reads (`list`, `get`, `list_users`, `list_forms`) work for any authenticated caller in scope.
+The `roles` module provides CRUD over roles plus user and form assignment helpers and role inclusions. Each method checks a permission:
+
+| Methods | Permission |
+|---------|------------|
+| `list`, `get`, `list_forms`, `list_inclusions` | `roles.read`, granted globally |
+| `create`, `update`, `delete` | `roles.readwrite`, granted globally |
+| `include`, `exclude` | Platform Admin |
+| `list_users` | `roleassignments.read`. Returns only users in organizations where the caller holds it |
+| `assign_users` | `roleassignments.readwrite` for the users' organizations |
+| `assign_forms` | `forms.readwrite` for the forms' organizations |
 
 ## Import
 
@@ -24,6 +33,9 @@ from bifrost import roles
 | `roles.list_forms()` | `list[str]` | List form IDs assigned to a role |
 | `roles.assign_users()` | `None` | Assign users to a role |
 | `roles.assign_forms()` | `None` | Assign forms to a role |
+| `roles.list_inclusions()` | `dict[str, Any]` | List direct, reverse, and effective role inclusions |
+| `roles.include()` | `None` | Include a role in another role |
+| `roles.exclude()` | `None` | Remove an included role from another role |
 
 ## roles.create()
 
@@ -120,8 +132,44 @@ Assign a batch of forms to the role.
 await roles.assign_forms("role-123", ["form-1", "form-2"])
 ```
 
+## roles.list_inclusions()
+
+```python
+async def list_inclusions(role_id: str) -> dict[str, Any]
+```
+
+Returns direct, reverse, and effective role inclusions for the role. `effective_roles` contains roles reachable through inclusions and does not include `role_id` itself. Raises `ValueError` if not found.
+
+```python
+inclusions = await roles.list_inclusions("role-123")
+```
+
+## roles.include()
+
+```python
+async def include(role_id: str, included_role_id: str) -> None
+```
+
+Include `included_role_id` in `role_id`. Repeating the operation is idempotent. Raises `ValueError` if not found.
+
+```python
+await roles.include("role-123", "role-456")
+```
+
+## roles.exclude()
+
+```python
+async def exclude(role_id: str, included_role_id: str) -> None
+```
+
+Remove `included_role_id` from `role_id`. Repeating the operation is idempotent. Raises `ValueError` if not found.
+
+```python
+await roles.exclude("role-123", "role-456")
+```
+
 ## Types
 
 ### Role
 
-Defined in `bifrost.models`. Fields include `id`, `name`, `description`, `organization_id`, `is_active`, and timestamps. See `bifrost.models` for the canonical definition.
+Defined in `bifrost.models`. Fields include `id`, `name`, `description`, `organization_id`, and timestamps. See `bifrost.models` for the canonical definition.

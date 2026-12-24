@@ -25,6 +25,7 @@ async def store(
     key: str | None = None,
     metadata: dict[str, Any] | None = None,
     scope: str | None = None,
+    images: dict[str, KnowledgeImageUpload] | None = None,
 ) -> str
 ```
 
@@ -34,9 +35,10 @@ async def store(
 |-----------|------|-------------|
 | `content` | str | Document text to store |
 | `namespace` | str | Namespace for organization (default: "default") |
-| `key` | str | Unique key for upsert behavior |
+| `key` | str \| None | Unique key for upsert behavior |
 | `metadata` | dict | Arbitrary metadata |
 | `scope` | str \| None | Organization scope (see below) |
+| `images` | dict \| None | Original image bytes keyed by names referenced as `![alt text](attachment:name)` in the Markdown. Up to five attachments and 25 MiB of image bytes per write; requires a default Chat model with image input (HTTP 503 otherwise) |
 
 Omit `scope` or pass `None` to use the current execution scope. Pass an organization UUID to select that organization for the call, subject to authorization.
 
@@ -65,6 +67,7 @@ async def store_many(
     *,
     namespace: str = "default",
     scope: str | None = None,
+    timeout: float | None = 300.0,
 ) -> list[str]
 ```
 
@@ -75,6 +78,7 @@ async def store_many(
 | `documents` | list[dict] | List of `{content, key?, metadata?}` |
 | `namespace` | str | Namespace for all documents |
 | `scope` | str \| None | Organization scope (see above) |
+| `timeout` | float \| None | HTTP read-timeout in seconds (default: 300.0) |
 
 #### Example
 
@@ -253,6 +257,15 @@ print(f"Deleted {count} documents")
 
 ## Types
 
+### KnowledgeImageUpload
+
+```python
+class KnowledgeImageUpload(TypedDict):
+    filename: str
+    content_type: str
+    data: bytes
+```
+
 ### KnowledgeDocument
 
 ```python
@@ -277,7 +290,7 @@ class NamespaceInfo(BaseModel):
 
 ## Scopes
 
-`knowledge.store()` uses the selected organization when you omit `scope` or pass `None`. Use an authorized organization UUID to target a different organization for one call.
+`knowledge.store()` uses the selected organization when you omit `scope` or pass `None`. Use an authorized organization UUID to target a different organization for one call. Pass `"global"` to target the global scope for `search()`, `get()`, `delete()` and `delete_namespace()`.
 
 By default, `knowledge.search()` includes matching global documents alongside organization results. Pass `fallback=False` to exclude global fallback from an organization search.
 

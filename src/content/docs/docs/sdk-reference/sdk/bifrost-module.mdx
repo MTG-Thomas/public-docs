@@ -40,13 +40,16 @@ All SDK modules are **async** and must be awaited.
 Registers an async function as an executable workflow. The decorator only carries identity metadata; runtime controls live on the workflow record in the UI or API.
 
 ```python
-@workflow(
-    name=None,
-    description=None,
-    category="General",
-    tags=None,
-    is_tool=False,
-)
+def workflow(
+    _func=None,
+    *,
+    name: str | None = None,
+    description: str | None = None,
+    category: str = "General",
+    tags: list[str] | None = None,
+    is_tool: bool = False,
+):
+    ...
 ```
 
 <Tabs>
@@ -76,8 +79,8 @@ async def create_user(email: str, name: str):
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `name` | str | Auto | Auto-derived from function name |
-| `description` | str | Auto | Auto-derived from docstring |
+| `name` | str \| None | None | Auto-derived from function name when not provided |
+| `description` | str \| None | None | Auto-derived from docstring when not provided |
 | `category` | str | "General" | Workflow category |
 | `tags` | list[str] | [] | Tags for filtering |
 | `is_tool` | bool | False | Make callable by AI agents |
@@ -91,15 +94,25 @@ Workflow-record settings like `timeout_seconds`, `endpoint_enabled`, `allowed_me
 Registers a function that provides dynamic options.
 
 ```python
-@data_provider(name: str | None = None, description: str | None = None)
+def data_provider(
+    _func=None,
+    *,
+    name: str | None = None,
+    description: str | None = None,
+    category: str = "General",
+    tags: list[str] | None = None,
+):
+    ...
 ```
 
 **Parameters**:
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `name` | str | None | Unique identifier (auto-derived from function name if not provided) |
-| `description` | str | None | What it provides (auto-derived from docstring if not provided) |
+| `name` | str \| None | None | Unique identifier (auto-derived from function name if not provided) |
+| `description` | str \| None | None | What it provides (auto-derived from docstring if not provided) |
+| `category` | str | "General" | Provider category |
+| `tags` | list[str] \| None | None | Tags for filtering |
 
 **Return Format**:
 ```python
@@ -226,7 +239,7 @@ All config methods are **async** and must be awaited.
 |----------|-----------|---------|-------------|
 | `get(key, default=None)` | key: str, default: Any | Any | Get config value |
 | `set(key, value, is_secret=False)` | key: str, value: Any, is_secret: bool | None | Set config value (use `is_secret=True` for sensitive data) |
-| `list()` | - | dict[str, Any] | List all configs |
+| `list(scope=None)` | scope: str \| None | ConfigData | List all configs for the scope |
 | `delete(key)` | key: str | bool | Delete config (returns success) |
 
 <Aside type="tip">
@@ -264,7 +277,7 @@ from bifrost import config
 
 # Get all configurations for current org
 all_configs = await config.list()
-for key, value in all_configs.items():
+for key, value in all_configs.data.items():
     print(f"{key}: {value}")
 ```
   </TabItem>
@@ -288,16 +301,25 @@ All integrations methods are **async** and must be awaited.
 
 ```python
 {
-    "integration_id": str,     # Integration ID
-    "entity_id": str | None,   # External entity ID (tenant, company)
-    "entity_name": str | None, # Display name
-    "config": dict,            # Merged configuration
-    "oauth": {                 # OAuth credentials (if configured)
-        "access_token": str,   # Decrypted
-        "refresh_token": str,  # Decrypted
-        "expires_at": str,     # ISO timestamp
-        ...
-    }
+    "integration_id": "integration-123",
+    "definition_id": None,
+    "instance_key": None,
+    "entity_id": "tenant-123",
+    "entity_name": "Example Tenant",
+    "config": {"base_url": "https://example.com"},
+    "oauth": {
+        "connection_name": "Example Connection",
+        "client_id": "client-id",
+        "client_secret": None,
+        "authorization_url": "https://example.com/oauth/authorize",
+        "token_url": "https://example.com/oauth/token",
+        "scopes": ["read"],
+        "access_token": "token-value",
+        "refresh_token": "refresh-value",
+        "expires_at": "2026-01-01T00:00:00Z",
+        "personal": False,
+    },
+    "config_secret_keys": [],
 }
 ```
 
@@ -359,13 +381,13 @@ All files methods are **async** and must be awaited.
 
 | Function | Parameters | Returns | Description |
 |----------|-----------|---------|-------------|
-| `read(path, location, mode)` | path: str, location: str, mode: str | str | Read file as text |
-| `read_bytes(path, location, mode)` | path: str, location: str, mode: str | bytes | Read file as bytes |
-| `write(path, content, location, mode)` | path: str, content: str, location: str, mode: str | None | Write text file |
-| `write_bytes(path, content, location, mode)` | path: str, content: bytes, location: str, mode: str | None | Write binary file |
-| `list(directory, location, mode)` | directory: str, location: str, mode: str | list[str] | List directory contents |
-| `delete(path, location, mode)` | path: str, location: str, mode: str | None | Delete file |
-| `exists(path, location, mode)` | path: str, location: str, mode: str | bool | Check if file exists |
+| `read(path, location="workspace", mode="cloud")` | path: str, location: str, mode: str | str | Read file as text |
+| `read_bytes(path, location="workspace", mode="cloud")` | path: str, location: str, mode: str | bytes | Read file as bytes |
+| `write(path, content, location="workspace", mode="cloud")` | path: str, content: str, location: str, mode: str | None | Write text file |
+| `write_bytes(path, content, location="workspace", mode="cloud")` | path: str, content: bytes, location: str, mode: str | None | Write binary file |
+| `list(directory="", location="workspace", mode="cloud")` | directory: str, location: str, mode: str | list[str] | List directory contents |
+| `delete(path, location="workspace", mode="cloud")` | path: str, location: str, mode: str | None | Delete file |
+| `exists(path, location="workspace", mode="cloud")` | path: str, location: str, mode: str | bool | Check if file exists |
 
 **Location Parameter**:
 
@@ -509,18 +531,18 @@ all_users = await users.list(org_id="org-123", include_inactive=True)
 Role management with user and form assignments.
 
 <Aside type="caution">
-All role methods are **async** and require admin privileges.
+All role methods are **async**. Each call checks the caller's permissions; see the [Roles module](/docs/sdk-reference/sdk/roles-module/) for the permission each method needs.
 </Aside>
 
 **Functions**:
 
 | Function | Parameters | Returns | Description |
 |----------|-----------|---------|-------------|
-| `create(name, description)` | name: str, description: str | Role | Create role |
+| `create(name, description="")` | name: str, description: str | Role | Create role |
 | `get(role_id)` | role_id: str | Role | Get role by ID |
 | `list()` | - | list[Role] | List roles in current org |
 | `update(role_id, **updates)` | role_id: str, updates: dict | Role | Update role |
-| `delete(role_id)` | role_id: str | None | Soft delete role |
+| `delete(role_id)` | role_id: str | None | Delete role and its assignments |
 | `list_users(role_id)` | role_id: str | list[str] | List user IDs assigned to role |
 | `list_forms(role_id)` | role_id: str | list[str] | List form IDs assigned to role |
 | `assign_users(role_id, user_ids)` | role_id: str, user_ids: list[str] | None | Assign users to role |
@@ -573,7 +595,7 @@ Workflow execution history.
 
 | Function | Parameters | Returns | Description |
 |----------|-----------|---------|-------------|
-| `list(workflow_name, status, start_date, end_date, limit)` | filters: various | list[WorkflowExecution] | List executions with filtering |
+| `list(workflow_name=None, status=None, start_date=None, end_date=None, limit=50)` | filters: various; `limit` is capped at 1000 | ExecutionList | List executions with filtering |
 | `get(execution_id)` | execution_id: str | WorkflowExecution | Get execution details |
 
 **Example**:
@@ -726,9 +748,10 @@ class Organization(BaseModel):
 class Role(BaseModel):
     id: str
     name: str
-    description: str
-    organization_id: str
-    is_active: bool
+    description: str | None
+    organization_id: str | None
+    created_at: datetime | None
+    updated_at: datetime | None
 ```
 
 ### UserPublic
@@ -737,7 +760,7 @@ class Role(BaseModel):
 class UserPublic(BaseModel):
     id: str
     email: str
-    name: str
+    name: str | None
     organization_id: str | None
     is_active: bool
     is_superuser: bool
@@ -795,25 +818,38 @@ class WorkflowExecution(BaseModel):
 ### Enums
 
 **ExecutionStatus**:
+- `SCHEDULED` - Scheduled
 - `PENDING` - Queued for execution
 - `RUNNING` - Currently executing
-- `COMPLETED` - Completed successfully
+- `SUCCESS` - Completed successfully
 - `FAILED` - Failed with error
-- `CANCELLED` - Cancelled by user
+- `TIMEOUT` - Timed out
+- `STUCK` - Did not respond to cancellation
+- `COMPLETED_WITH_ERRORS` - Completed with errors
+- `CANCELLING` - Cancelling
+- `CANCELLED` - Cancelled
 
 **ConfigType**:
-- `STRING` - Plain text value
-- `SECRET` - Encrypted value
-- `JSON` - JSON object
-- `BOOL` - Boolean value
-- `INT` - Integer value
+- `STRING` - Plain text value (`"string"`)
+- `INT` - Integer value (`"int"`)
+- `BOOL` - Boolean value (`"bool"`)
+- `JSON` - JSON object (`"json"`)
+- `SECRET` - Encrypted value (`"secret"`)
 
 **FormFieldType**:
 - `TEXT` - Text input
+- `EMAIL` - Email input
 - `NUMBER` - Number input
 - `SELECT` - Dropdown select
+- `MULTI_SELECT` - Multi-select
 - `CHECKBOX` - Checkbox
+- `TEXTAREA` - Text area
+- `RADIO` - Radio buttons
 - `DATE` - Date picker
+- `DATETIME` - Date and time picker
+- `MARKDOWN` - Markdown input
+- `HTML` - HTML input
+- `FILE` - File upload
 
 ### Errors
 

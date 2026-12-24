@@ -3,20 +3,18 @@ title: Files Module
 description: SDK reference for reading, writing, and managing workflow files
 ---
 
-The `files` module reads and writes files from workflows. It supports two storage modes:
+Use the `files` module to read and write workflow files. Pass a path relative to the chosen location. Bifrost adds the storage prefix and scope.
 
-- **`cloud`** (default) -- S3 storage, scoped per organization
-- **`local`** -- Local filesystem under the CLI working directory and `/tmp/bifrost/`
+| Location | Cloud storage key |
+|----------|-------------------|
+| `workspace` | `_repo/{path}` |
+| `temp` | `_tmp/{scope}/{path}` |
+| `uploads` | `uploads/{scope}/{path}` |
+| Custom location | `{location}/{scope}/{path}` |
 
-And three storage locations:
+Workspace paths have no organization prefix. For scoped locations, omitting `scope` or passing `None` uses the current execution’s organization when available. The server checks access even when you supply an explicit scope. A scope argument does not grant access.
 
-| Location | Cloud (S3 prefix) | Local path |
-|----------|-------------------|------------|
-| `workspace` | bucket root | current working directory |
-| `temp` | `_tmp/` | `/tmp/bifrost/temp` |
-| `uploads` | `uploads/` | `/tmp/bifrost/uploads` |
-
-`uploads` holds files submitted via form file fields. Paths are sandboxed -- reads/writes outside the configured locations raise `ValueError`.
+For a text read, pass `solution` to select a solution for that call. Otherwise, the SDK uses the execution’s solution when available. This also applies to `files.read_versioned()`.
 
 ## Import
 
@@ -29,44 +27,67 @@ from bifrost import files
 | Method | Returns | Description |
 |--------|---------|-------------|
 | `files.read()` | `str` | Read a text file |
+| `files.read_versioned()` | `dict` | Read a text file with its version |
 | `files.read_bytes()` | `bytes` | Read a binary file |
 | `files.write()` | `None` | Write text |
 | `files.write_bytes()` | `None` | Write binary data |
 | `files.list()` | `list[str]` | List files in a directory |
 | `files.delete()` | `None` | Delete a file |
+| `files.move()` | `str` | Move one file within a location |
+| `files.move_many()` | `list[dict]` | Move up to 500 files within one location |
+| `files.stat()` | `dict` | Fetch file metadata |
 | `files.exists()` | `bool` | Check if a file exists |
 | `files.get_signed_url()` | `dict` | Generate a presigned S3 URL for direct upload/download |
+| `files.upload()` | `dict` | Upload bytes or a stream to managed storage |
+| `files.search()` | `dict` | Search workspace and Solution source |
 
-All methods accept `location` and `mode` keyword arguments (defaults: `"workspace"`, `"cloud"`).
+Methods with a `mode` argument default to `location="workspace"` and `mode="cloud"`. The `Mode` type accepts `"cloud"` and `"local"`. Signed URLs use cloud storage and default to `location="uploads"`.
 
 ## files.read()
 
 ```python
 async def read(
     path: str,
-    location: Literal["workspace", "temp", "uploads"] = "workspace",
-    mode: Literal["local", "cloud"] = "cloud",
+    location: str = "workspace",
+    mode: Mode = "cloud",
+    scope: str | None = None,
+    solution: str | None = None,
 ) -> str
 ```
 
-Returns the file contents as a string. Raises `FileNotFoundError` if missing, `ValueError` if `path` escapes the location root.
+Returns the file contents as a string.
 
 ```python
 content = await files.read("data/customers.csv")
-uploaded = await files.read("form_id/uuid/upload.txt", location="uploads")
+uploaded = await files.read("form_id/uuid/file.txt", location="uploads")
 ```
+
+## files.read_versioned()
+
+```python
+async def read_versioned(
+    path: str,
+    location: str = "workspace",
+    mode: Mode = "cloud",
+    scope: str | None = None,
+    solution: str | None = None,
+) -> dict[str, str]
+```
+
+Returns a dictionary with `content` and `version`. Pass `version` as `expected_version` to `files.write()` or `files.delete()`.
 
 ## files.read_bytes()
 
 ```python
 async def read_bytes(
     path: str,
-    location: Location = "workspace",
+    location: str = "workspace",
     mode: Mode = "cloud",
+    scope: str | None = None,
 ) -> bytes
 ```
 
-Same as `read()` but returns raw bytes. Use for binary formats (PDFs, images).
+Returns raw bytes. Use for binary formats (PDFs, images).
 
 ```python
 pdf = await files.read_bytes("reports/q4.pdf")
@@ -78,15 +99,28 @@ pdf = await files.read_bytes("reports/q4.pdf")
 async def write(
     path: str,
     content: str,
-    location: Location = "workspace",
+    location: str = "workspace",
     mode: Mode = "cloud",
+    expected_version: str | None = None,
+    create_only: bool = False,
+    scope: str | None = None,
 ) -> None
 ```
 
-Write text content. Creates parent directories as needed.
+Use `create_only=True` to create a file only if it does not exist. To update an existing file, read its contents and version together with `files.read_versioned()` and pass the version back as `expected_version`. If the file has changed or disappeared, the server returns HTTP 409. Combining these two options returns HTTP 400.
 
 ```python
-await files.write("output/report.txt", "Report data\n")
+import json
+
+snapshot = await files.read_versioned("state.json", location="reports")
+state = json.loads(snapshot["content"])
+state["runs"] = state.get("runs", 0) + 1
+await files.write(
+    "state.json",
+    json.dumps(state),
+    location="reports",
+    expected_version=snapshot["version"],
+)
 ```
 
 ## files.write_bytes()
@@ -95,15 +129,18 @@ await files.write("output/report.txt", "Report data\n")
 async def write_bytes(
     path: str,
     content: bytes,
-    location: Location = "workspace",
+    location: str = "workspace",
     mode: Mode = "cloud",
+    expected_version: str | None = None,
+    create_only: bool = False,
+    scope: str | None = None,
 ) -> None
 ```
 
-Write binary data.
+Write binary data, with the same `expected_version` and `create_only` preconditions as `write()`.
 
 ```python
-await files.write_bytes("uploads/logo.png", image_bytes)
+await files.write_bytes("logo.png", image_bytes, location="workspace")
 ```
 
 ## files.list()
@@ -111,15 +148,16 @@ await files.write_bytes("uploads/logo.png", image_bytes)
 ```python
 async def list(
     directory: str = "",
-    location: Location = "workspace",
+    location: str = "workspace",
     mode: Mode = "cloud",
+    scope: str | None = None,
 ) -> list[str]
 ```
 
-List file and directory names directly under `directory` (defaults to the location root).
+List the paths visible to the caller. Pass a directory relative to the location, or omit it to list from the root.
 
 ```python
-items = await files.list("uploads")
+items = await files.list("", location="uploads")
 for name in items:
     print(name)
 ```
@@ -129,15 +167,17 @@ for name in items:
 ```python
 async def delete(
     path: str,
-    location: Location = "workspace",
+    location: str = "workspace",
     mode: Mode = "cloud",
+    expected_version: str | None = None,
+    scope: str | None = None,
 ) -> None
 ```
 
-Delete a single file. Raises `FileNotFoundError` if it doesn't exist.
+Delete a single file. `expected_version` requires the current content to have that opaque version.
 
 ```python
-await files.delete("temp/old_export.csv", location="temp")
+await files.delete("old_file.txt", location="temp")
 ```
 
 ## files.exists()
@@ -145,8 +185,9 @@ await files.delete("temp/old_export.csv", location="temp")
 ```python
 async def exists(
     path: str,
-    location: Location = "workspace",
+    location: str = "workspace",
     mode: Mode = "cloud",
+    scope: str | None = None,
 ) -> bool
 ```
 
@@ -155,33 +196,129 @@ if await files.exists("data/customers.csv"):
     customers = await files.read("data/customers.csv")
 ```
 
+## files.move()
+
+```python
+async def move(
+    source: str,
+    destination: str,
+    location: str,
+    on_conflict: Literal["error", "rename"] = "error",
+    scope: str | None = None,
+    timeout_seconds: float = 14400,
+    poll_interval_seconds: float = 2,
+) -> str
+```
+
+Move one file within a location and return its final path. `location` is required and workspace files cannot be moved. With `on_conflict="rename"`, if the destination exists, the moved file takes the first free `name (n).ext` and the existing file is unchanged. If the job succeeds but the item result is not `200`, `FileMoveError` is raised with the item's status code. If the job itself fails or is cancelled, `FileMoveJobError` is raised; waiting past `timeout_seconds` raises `TimeoutError`.
+
+## files.move_many()
+
+```python
+async def move_many(
+    items: list[dict[str, str]],
+    location: str,
+    on_conflict: Literal["error", "rename"] = "error",
+    scope: str | None = None,
+    timeout_seconds: float = 14400,
+    poll_interval_seconds: float = 2,
+) -> list[dict]
+```
+
+Move 1–500 files within one non-workspace location as a single job. Each item is `{"source": ..., "destination": ...}`. On success, returns one result per item, in request order, with `source`, `destination`, `path` (set when renamed), `renamed`, `adopted`, `status_code`, and `error`. After 3 consecutive storage failures, the remaining items are not attempted and the job fails: `move_many` raises `FileMoveJobError` instead of returning a list, and the per-item results — including the remaining items marked `not_attempted` — are carried in the exception's `results`.
+
+## files.stat()
+
+```python
+async def stat(
+    path: str,
+    location: str = "workspace",
+    mode: Mode = "cloud",
+    scope: str | None = None,
+) -> dict
+```
+
+Returns a dictionary with `path`, `exists`, `version`, `size`, `last_modified`, and `updated_by`. The version is `sha256:` followed by the SHA-256 hex digest of the content.
+
+## files.upload()
+
+```python
+async def upload(
+    path: str,
+    source: bytes | AsyncIterable[bytes],
+    *,
+    size: int | None = None,
+    content_type: str = "application/octet-stream",
+    location: str = "workspace",
+    scope: str | None = None,
+    sha256: str | None = None,
+) -> FileUploadResult
+```
+
+Upload bytes or a known-length async stream. Pass `size` for a stream; for bytes it is inferred. Pass `sha256` to verify the source digest. Returns a dictionary with `path`, `size_bytes`, `sha256`, and `content_type`.
+
+## files.search()
+
+```python
+async def search(
+    query: str,
+    *,
+    is_regex: bool = False,
+    case_sensitive: bool = False,
+    include_pattern: str | None = None,
+    source: str = "all",
+    solution_id: str | None = None,
+    output_mode: str = "content",
+    context_lines: int = 1,
+    limit: int = 25,
+    cursor: str | None = None,
+) -> dict
+```
+
+Search workspace and Solution source, one page at a time. Unlike the other methods, `search` has no `scope` parameter. `source` is `"all"`, `"workspace"`, or `"solutions"`; `output_mode` is `"content"` or `"files"`. `context_lines` is 0–5 and `limit` is 1–200. Returns a dictionary with `query`, `output_mode`, `matches`, `files`, `returned`, `has_more_matches`, `response_complete`, `next_cursor`, `guidance`, and `search_time_ms`.
+
 ## files.get_signed_url()
 
-Generate a presigned S3 URL so a client (browser, external service) can upload or download a file directly without proxying through Bifrost. Always cloud-mode and always scoped to the current org.
+Generate a presigned S3 URL for a direct upload or download. To download a file you wrote to `workspace`, specify `location="workspace"` when you request the URL.
 
 ```python
 async def get_signed_url(
     path: str,
     method: Literal["PUT", "GET"] = "PUT",
     content_type: str = "application/octet-stream",
+    location: str = "uploads",
+    scope: str | None = None,
+    expires_in: int = 600,
 ) -> dict
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `path` | str | File path within the org's S3 namespace |
+| `path` | str | File path relative to location root, not including the scope segment |
 | `method` | `"PUT"` \| `"GET"` | `PUT` for uploads, `GET` for downloads |
 | `content_type` | str | MIME type (used for `PUT` only) |
+| `location` | str | Storage location. Defaults to `"uploads"` |
+| `scope` | `str \| None` | Org scope |
+| `expires_in` | int | Lifetime in seconds, from 1 through 604800 (7 days). Default 600 |
 
-Returns:
+The returned dictionary contains these fields.
 
 | Key | Type | Description |
 |-----|------|-------------|
 | `url` | str | Presigned URL |
-| `path` | str | Full scoped S3 path |
+| `path` | str | Full S3 path |
 | `expires_in` | int | Lifetime in seconds |
+| `headers` | `dict[str, str]` | Required signed-request headers |
+
+Include the returned `headers` in the signed request. Leave out Bifrost authorization headers.
 
 ```python
-upload = await files.get_signed_url("incoming/photo.jpg", method="PUT", content_type="image/jpeg")
-# Hand `upload["url"]` to the browser; it can PUT directly to S3.
+await files.write_bytes("report.pdf", pdf_bytes, location="workspace")
+signed = await files.get_signed_url(
+    "report.pdf",
+    method="GET",
+    location="workspace",
+    expires_in=300,
+)
+# Use signed["url"] with signed["headers"].
 ```

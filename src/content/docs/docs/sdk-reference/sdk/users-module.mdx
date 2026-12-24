@@ -3,7 +3,7 @@ title: Users Module
 description: SDK reference for user CRUD operations
 ---
 
-The `users` module provides CRUD over user accounts. Mutations require platform-admin privileges; non-admins can `list()` and `get()` users within their own organization.
+Use the `users` module to create, list, retrieve, update and delete user accounts. The server checks your permissions for each operation.
 
 ## Import
 
@@ -17,9 +17,12 @@ from bifrost import users
 |--------|---------|-------------|
 | `users.list()` | `list[UserPublic]` | List users (optionally filter by org or include inactive) |
 | `users.get()` | `UserPublic \| None` | Look up a user by ID or email |
-| `users.create()` | `UserPublic` | Create a new user (admin only) |
-| `users.update()` | `UserPublic` | Patch user fields (admin only) |
-| `users.delete()` | `bool` | Permanently delete a user (admin only) |
+| `users.create()` | `UserPublic` | Create a new user |
+| `users.update()` | `UserPublic` | Patch user fields |
+| `users.delete()` | `bool` | Permanently delete a user |
+| `users.require_active()` | `UserPublic` | Match verified directory emails to one active local user in an organization |
+| `users.create_magic_link()` | `MagicLoginLink` | Issue a sign-in link for a user |
+| `users.revoke_magic_link()` | `None` | Revoke an unused sign-in link |
 
 ## users.list()
 
@@ -63,6 +66,7 @@ async def create(
     is_superuser: bool = False,
     org_id: str | None = None,
     is_active: bool = True,
+    base_role_id: str | None = None,
 ) -> UserPublic
 ```
 
@@ -73,14 +77,18 @@ async def create(
 | `is_superuser` | bool | Make this user a platform admin |
 | `org_id` | str \| None | Organization ID (required for non-superusers) |
 | `is_active` | bool | Whether the account is enabled |
+| `base_role_id` | str \| None | UUID of an existing base role. Omit to use the provisioning default. |
 
-Raises `PermissionError` if the caller is not a platform admin, `ValueError` on validation failure (e.g. missing `org_id` for a non-superuser).
+Omit `base_role_id` or pass `None` to use the organization’s default base role. If the organization has no default, Bifrost uses the global default, then the built-in User role.
+
+To choose a different base role, pass its UUID as a string. The server validates the role and checks your permissions. Assigning a privileged base role also requires `privilegedaccess.readwrite` for the target organization.
 
 ```python
+# Replace the sample UUID with the target organization’s ID.
 new_user = await users.create(
-    email="alice@acme.com",
+    email="alice@example.com",
     name="Alice Smith",
-    org_id="org-123",
+    org_id="00000000-0000-4000-8000-000000000001",
 )
 ```
 
@@ -108,8 +116,47 @@ Permanently deletes the user. Raises `ValueError` if the user doesn't exist or i
 await users.delete("user-123")
 ```
 
+## users.require_active()
+
+```python
+async def require_active(emails: list[str], organization_id: str) -> UserPublic
+```
+
+Looks up each supplied verified directory address. Every address that finds a user must be that user's email, and all found users must be the same active, verified, non-identity user in the given organization; distinct addresses therefore cannot all match the same user. It checks the home organization only and grants no impersonation rights. Raises `UserError` if no user matches or any check fails.
+
+```python
+user = await users.require_active(["alice@example.com"], "org-123")
+```
+
+## users.create_magic_link()
+
+```python
+async def create_magic_link(
+    target_user_id: str, *, redirect_path: str = "/", expires_in: int | None = None,
+    display_name: str | None = None, branding_app_slug: str | None = None,
+) -> MagicLoginLink
+```
+
+Issues a sign-in link for the target user. Requires Issue Login Links in the recipient's organization. `display_name` overrides only the button label; `branding_app_slug` selects a readable app in that organization or a shared app.
+
+```python
+link = await users.create_magic_link("user-123")
+```
+
+## users.revoke_magic_link()
+
+```python
+async def revoke_magic_link(link_id: str) -> None
+```
+
+Revokes an unused sign-in link.
+
+```python
+await users.revoke_magic_link("link-123")
+```
+
 ## Types
 
 ### UserPublic
 
-The public-safe shape of a user record. Defined in `bifrost.models`. Common fields include `id`, `email`, `name`, `organization_id`, `is_superuser`, `is_active`, `roles`, and timestamps. See the `bifrost.models` module for the canonical definition.
+The public-safe shape of a user record. Defined in `bifrost.models`. Fields include `id`, `email`, `name`, `organization_id`, `is_superuser`, `is_active`, `is_verified`, `is_registered`, `mfa_enabled`, `identity_kind`, `invite_status`, `registration_url`, and `created_at` / `updated_at` timestamps. See the `bifrost.models` module for the canonical definition.
