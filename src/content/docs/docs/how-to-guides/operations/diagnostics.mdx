@@ -8,7 +8,7 @@ import { Aside } from '@astrojs/starlight/components';
 The **Diagnostics** dashboard is the operator-facing view into Bifrost's worker containers, fork-based process pools, scheduler replicas (the API and its workers), platform-job capacity, queue depth, and live memory usage. It's the first place to look when executions or scheduled platform tasks are slow, queueing up, or crashing.
 
 <Aside type="caution">
-Diagnostics is **platform-admin only**. Org users don't see the page at all.
+Diagnostics requires all three Global grants: `metrics.read`, `platform.read`, and `settings.read`. The route blocks users without Global `metrics.read` or `platform.read` before the page renders; users who reach the page without Global `settings.read` see a permission message instead.
 </Aside>
 
 ## Audience
@@ -28,7 +28,7 @@ Open **Diagnostics** from the sidebar, or go directly to `/diagnostics`.
 
 ![Diagnostics dashboard overview](../../../../../assets/public-docs/operations/diagnostics-overview.png)
 
-The page has two tabs: **Workers** and **Scheduler**. The Workers header shows a **Live** indicator when the WebSocket worker stream is connected — if it says "Connecting…" instead, REST snapshots will still populate the page but you won't get sub-second updates.
+The page has two tabs: **Workers** and **Scheduler**. The Workers header shows a **Live** indicator when the WebSocket worker stream is connected. When it is not connected, a banner says "Connecting to real-time worker updates… Data may not be current." REST snapshots will still populate the page, but you won't get live updates.
 
 ## What it shows
 
@@ -53,7 +53,7 @@ The **Worker Instances** table lists running workers and recent stopped instance
 
 ![Memory chart pane](../../../../../assets/public-docs/operations/diagnostics-memory-chart.png)
 
-A live time-series of total RSS per container, color-coded per worker. The chart retains the last few minutes of data and updates as WebSocket heartbeats arrive.
+A time-series of total memory (RSS) across all containers. The chart defaults to the last **1h** and can be switched to **6h**, **24h**, or **7d**; history is refreshed every 60 seconds, with live pool data merged in.
 
 **Numbers worth alerting on:**
 
@@ -72,8 +72,8 @@ Each container has a card with its process count, aggregate memory, uptime, and 
 | **PID** | OS process ID inside the container. |
 | **State** | `busy` while it runs its execution, or `killed` while it is being stopped. A fork stuck in `busy` for a long time is the most common smell. |
 | **Memory (RSS)** | Resident set size in MB. Compare to the container's pod memory limit. |
-| **Current execution** | Execution ID being processed, if any. Click through to the execution detail page. |
-| **Uptime** | How long this fork has been running its execution. |
+| **Execution** | The ID of the execution being processed, if any; otherwise "No active execution" (or `—` in the table). |
+| **Uptime** | How long this fork process has been running, not how long its current execution has been running. |
 
 A fork that's been `busy` for longer than your `WORKFLOW_TIMEOUT` is wedged — either the workflow is in a tight loop or `asyncio` is blocked on a sync call. Kill the pod and inspect the worker logs.
 
@@ -98,7 +98,7 @@ There is no separate scheduler service: the API replicas run schedules and trigg
 |---|---|
 | **Trigger Leader** | The API replica holding the trigger lease. It fires recurring schedules; if it is lost, another API replica takes over. |
 | **Control** | Another API replica. It reconciles queued work and takes over the trigger lease if the leader is lost. |
-| **Job Runner** | A worker. It claims workflow runs, agent runs and platform jobs. |
+| **Job Runner** | A replica that runs platform jobs (shown when it runs platform jobs and is not the trigger leader). |
 
 The **System Schedules** view shows each recurring task's cadence, execution mode, next run, last result, and memory change. Select a task row to inspect recent runs and diagnostic logs.
 
@@ -121,7 +121,7 @@ See [Installation](/docs/getting-started/installation/#scaling-workers) for the 
 Expand the container cards and look for forks stuck `busy`. If containers have few forks and plenty of free memory, your bottleneck isn't workers — check the **Scheduler** tab and the API logs. If most forks are busy with the same workflow path, that workflow is the choke point.
 
 **"A pod just OOM-killed."**
-Pull the memory chart — you'll see the climbing line right up to the kill. Cross-reference the fork that was busy at that timestamp with the **Current execution** column to identify the workflow. File a ticket against that workflow author with the execution ID.
+Pull the memory chart — you'll see the climbing line right up to the kill. Cross-reference the fork that was busy at that timestamp with the **Execution** column to get the execution ID, then look up that execution in Execution History to identify the workflow. File a ticket against that workflow author with the execution ID.
 
 **"WebSocket says connecting forever."**
 The browser tab is talking to the API; the API is talking to Redis to gather worker heartbeats. If the dot never goes green, check `redis-cli ping` from the API pod, then restart the pod.
@@ -137,5 +137,5 @@ The diagnostics surface covers execution workers and the platform scheduler. It 
 ## See also
 
 - [Audit Log](/docs/how-to-guides/operations/audit-log/) — who did what
-- [Usage Reports](/docs/how-to-guides/operations/usage-reports/) — AI cost, CPU, peak memory
+- [Usage Reports](/docs/how-to-guides/operations/usage-reports/) — AI spend, logical storage, workflow CPU, and app sessions
 - [Versions and Compatibility](/docs/about/versioning/) — pinning workers to a known-good build

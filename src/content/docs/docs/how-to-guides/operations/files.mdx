@@ -27,9 +27,9 @@ Use **New Share** to create a writable storage location. The **Upload** action a
 
 ## Manage path policies
 
-Open the **Policies** tab to review every policy in the selected scope. A policy grants one or more actions—`read`, `write`, `delete`, or `list`—when its rules match. Policies can target a whole share, a folder prefix, or one file.
+Open the **Access Policies** tab to review every policy in the selected scope. A policy grants one or more actions—`read`, `write`, `delete`, or `list`—when its rules match. Policies can target a whole share, a folder prefix, or one file.
 
-When several policies match a path, Bifrost evaluates the most specific path first. Use the effective-access panel on a selected file or folder to see the resolved cascade before editing it.
+Only the nearest matching policy governs a path: within a scope tier, the longest matching path prefix wins, and resolution falls through from a Solution scope to the organization scope, then to Global. The effective-access panel lists matching policies for the selected scope, longest prefix first, so the first entry is the governing policy within that scope; it does not by itself show a Global policy when resolution falls through to Global.
 
 ### Grant dynamic path scopes with a claim
 
@@ -53,7 +53,7 @@ Permission to a descendant does not imply permission to list every ancestor. Use
 
 ## Test access
 
-Choose **Test Access** from a file, folder, or policy action. Select a user and action, then run the test. The result identifies whether access is allowed and which policy or rule decided it.
+Choose **Test Access** from a file or folder. Select a user; the test then reports Allowed or Denied for each of `read`, `write`, `delete`, and `list`. Allowed results show the matched rule or a general allowance note; denied results show a denial reason, not necessarily the policy or rule that decided them.
 
 <Aside type="note">
 Files opened from a Solution install are pinned to that install's scope and are read-only. Change Solution-owned files through the Solution lifecycle instead of bypassing its ownership from the explorer.

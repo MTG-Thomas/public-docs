@@ -19,8 +19,8 @@ The **Tenant URL** is the base for SCIM 2.0 requests. Send the connection token 
 
 | Relative path | Methods |
 | --- | --- |
-| `/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas` | GET |
+| `/ServiceProviderConfig`, `/ResourceTypes`, `/ResourceTypes/{type_id}`, `/Schemas`, `/Schemas/{schema_id}` | GET |
 | `/Users`, `/Groups` | GET, POST |
 | `/Users/{id}`, `/Groups/{id}` | GET, PUT, PATCH, DELETE |
 
-Rotate an expiring token from the connection’s provisioning section and update the directory’s credentials. The previous token stops working when you rotate it.
+Rotate an expiring token from the connection’s provisioning section and update the directory’s credentials. The previous token keeps working until its existing expiry if that is sooner than one hour after rotation; otherwise, rotation shortens it to one hour after rotation.

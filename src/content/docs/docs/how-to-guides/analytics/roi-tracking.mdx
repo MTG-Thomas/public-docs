@@ -9,15 +9,15 @@ Track the return on investment (ROI) of your automation by measuring time saved 
 
 ## Overview
 
-Bifrost tracks ROI metrics for each workflow execution:
+Bifrost tracks ROI metrics for each successful workflow execution:
 
-- **Time saved**: Minutes saved per execution
-- **Value**: Dollar value of time saved
-- **Aggregation**: Daily, weekly, monthly rollups
+- **Time saved**: Minutes saved per execution, from the workflow's `time_saved` setting
+- **Value**: Value per execution, from the workflow's `value` setting
+- **Aggregation**: Daily totals that reports sum over the date range you select
 
 ## Configure ROI
 
-Set the workflow's ROI fields in the workflow settings or API after discovery. The decorator does not accept `time_saved` or `value`.
+Set the workflow's ROI fields in the workflow settings (the **Economics** tab) or API after discovery. The `@workflow` decorator warns about and ignores `time_saved` and `value` if you pass them.
 
 <Aside type="tip">
 Estimate time saved by measuring how long the manual process takes, then store that value on the workflow record.
@@ -25,22 +25,24 @@ Estimate time saved by measuring how long the manual process takes, then store t
 
 ## How ROI Is Calculated
 
-For each workflow execution:
+For each successful workflow execution:
 
-1. **Time saved** = configured `time_saved` value
-2. **Value** = time saved × hourly rate ÷ 60
+1. **Time saved** = the workflow's configured `time_saved` value (minutes)
+2. **Value** = the workflow's configured `value`, entered separately from time saved
 
-Platform admins configure the hourly rate in settings.
+Executions that end in any status other than `Success` add nothing to ROI totals. Each successful execution adds its time saved and value to that day's totals, and a report sums the daily totals for the date range you select, so changing `time_saved` or `value` on a workflow affects later executions only.
+
+ROI settings hold no hourly rate; they only set the display labels for the two totals: `time_saved_unit` (default `minutes`) and `value_unit` (default `USD`), read and updated through `GET` and `POST /api/admin/roi/settings`.
 
 ## Viewing ROI Reports
 
 Navigate to **Reports** > **ROI** to see:
 
-- **Total time saved**: Across all workflows
-- **Total value**: Dollar value generated
-- **By workflow**: Breakdown per workflow
-- **By organization**: Per-org metrics
-- **Trends**: Daily/weekly/monthly charts
+- **Total time saved**: For the selected date range and organization scope, shown in hours
+- **Total value**: Value generated over the same period
+- **By workflow**: Top 20 workflows by value
+- **By organization**: Per-org metrics, shown when the organization filter is set to **All** or **Global**
+- **Trends**: Daily chart of time saved and value over the selected range
 
 ## Example Report
 
@@ -99,20 +101,25 @@ for workflow in await workflows.list():
 
 ## Reporting Periods
 
-ROI aggregates across periods:
+Reports cover the date range you pick in the date picker; the page defaults to the last 30 days.
 
-- **Daily**: Executions per day
-- **Weekly**: Rolling 7-day totals
-- **Monthly**: Calendar month totals
-- **All time**: Cumulative since deployment
+The ROI trends endpoint (`GET /api/reports/roi/trends`) groups its points by the `granularity` query parameter (default `day`):
+
+- **day**: One point per date
+- **week**: One point per calendar week
+- **month**: One point per calendar month
+
+Only executions inside the selected date range are counted, even when a week or month bucket starts before the range. To see all recorded history, pick a start date before your earliest execution.
 
 ## Export Data
 
 Export ROI reports for presentations:
 
 1. Go to **Reports** > **ROI**
-2. Select date range
-3. Click **Export CSV**
+2. Select a date range
+3. Click **Export CSV** in the **ROI by Workflow** card, or in the **ROI by Organization** card (shown when the organization filter is **All** or **Global**)
+
+Each button downloads that table's rows for the selected date range.
 
 Use exports for:
 - Executive presentations

@@ -5,10 +5,10 @@ description: Generate and manage API keys that let external systems trigger Bifr
 
 import { Aside } from '@astrojs/starlight/components';
 
-**Workflow Keys** are API keys that external systems use to trigger Bifrost workflows over HTTP, without a user session. A CI pipeline, a CRM webhook, or a billing job presents the key in a request header and the workflow runs. Each key is either **global** (can execute any endpoint-enabled workflow) or **workflow-specific** (scoped to one workflow).
+**Workflow Keys** are API keys that external systems use to trigger Bifrost workflows over HTTP, without a user session. A CI pipeline, a CRM webhook, or a billing job presents the key in a request header and the workflow runs. Each key is scoped to one workflow, and each workflow can have one active key.
 
 <Aside type="caution">
-The raw key is shown **only once**, at creation. Copy it immediately — Bifrost stores only a hash plus the last four characters for display, so it cannot be retrieved later. If you lose it, revoke and create a new one.
+The raw key is shown **only once**, at creation. Copy it immediately — Bifrost stores only a hash of the key, so it cannot be retrieved later. If you lose it, revoke and create a new one.
 </Aside>
 
 ## Open the page
@@ -17,21 +17,20 @@ Navigate to **Settings → Workflow Keys**, or go directly to `/settings/workflo
 
 ![Workflow Keys settings page](../../../../../assets/public-docs/operations/workflow-keys.png)
 
-Each card shows the key's **scope** (a `Global` badge or the workflow name), its description, the masked key (last four characters), when it was created and last used, and its expiration.
+Each card shows the workflow name, its description, a masked display derived from the key's hash, when it was created and last used, and its expiration.
 
 ## Create a key
 
 Click the **+** button in the top right. In the dialog:
 
-- **Description** (required, max 32 chars) — a label so you can tell keys apart later, e.g. `CI pipeline trigger`.
-- **Global Key** — check this to let the key execute *any* endpoint-enabled workflow. Leave unchecked to scope it to one workflow.
-- **Workflow** (required when not global) — the workflow this key may trigger. Only **endpoint-enabled, non-public** workflows that don't already have a key appear in the list.
+- **Description** (max 32 chars) — a label so you can tell keys apart later, e.g. `CI pipeline trigger`.
+- **Workflow** (required) — the workflow this key may trigger. Only **endpoint-enabled, non-public** workflows that don't already have an active key appear in the list.
 - **Expiration** — `Never`, or 30 / 60 / 90 / 180 / 365 days. Defaults to 90 days.
 
 On submit, the key is shown once with a ready-to-paste `curl` example. Copy it before closing the dialog.
 
 <Aside>
-Only workflows with their HTTP endpoint **enabled** can be triggered by a key. Enable the endpoint on the workflow itself (Workflows → the workflow → endpoint settings) before creating a scoped key for it. Workflows marked **public** skip authentication entirely and don't use keys.
+Only workflows with their HTTP endpoint **enabled** can be triggered by a key. Enable the endpoint on the workflow itself (Workflows → the workflow → endpoint settings) before creating a scoped key for it. Workflows marked **public** do not appear in the key list, and their endpoints still require a key.
 </Aside>
 
 ## Trigger a workflow
@@ -40,12 +39,12 @@ Present the key in the `X-Bifrost-Key` header and POST your input to the workflo
 
 ```bash
 curl -X POST "$BIFROST_URL/api/endpoints/<workflowId>" \
-  -H "X-Bifrost-Key: bk_live_xxxxxxxx" \
+  -H "X-Bifrost-Key: <your-key>" \
   -H "Content-Type: application/json" \
   -d '{"input": "your data"}'
 ```
 
-A global key works against any endpoint-enabled workflow ID. A workflow-specific key only works against the workflow it was scoped to — any other ID returns `403`.
+A key only works against the workflow it was scoped to. Using it against any other workflow ID returns `401`.
 
 ## Revoke a key
 
@@ -53,11 +52,7 @@ Click the trash icon on a key's card and confirm. Revocation is **immediate and 
 
 ## Orphaned and expired keys
 
-A key whose target workflow no longer exists is flagged as **orphaned** (red border, warning badge) and sorts to the bottom — its workflow was renamed or deleted out from under it. **Expired** keys carry an `Expired` badge. Both still occupy a slot but can no longer execute; revoke them to clean up.
-
-## Disable global keys for a workflow
-
-A sensitive workflow can opt out of global keys entirely, so only a workflow-specific key can reach it. This is the `disable_global_key` flag on the workflow itself — set it on the workflow when you want to force per-workflow key issuance for that endpoint.
+Keys whose expiration date has passed carry an `Expired` badge. Expired keys still occupy the workflow's single key slot but can no longer execute; revoke one before creating a replacement. A key whose workflow cannot be resolved from the current workflow list is flagged as **orphaned** (red border, warning badge) and sorts to the bottom; revoke it to clean up.
 
 ## See also
 

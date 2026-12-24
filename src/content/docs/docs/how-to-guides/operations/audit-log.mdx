@@ -5,15 +5,15 @@ description: Review authentication, user, role, organization, and integration ev
 
 import { Aside } from '@astrojs/starlight/components';
 
-The **Audit Log** is the structured trail of who did what across the platform — who logged in, who created a role, who connected an integration. It replaced the older free-form `system_logs` stream and is the canonical record for compliance reviews and incident triage.
+The **Audit Log** is the structured trail of who did what across the platform — who logged in, who created a role, who connected an integration.
 
 <Aside type="caution">
-The audit log is **platform-admin only**. Org admins do not see other orgs' actions.
+Viewing the audit log requires the `roleassignments.read` permission. Platform Admins can read all audit events; other holders see only access-check events (`access.check*`) in the organizations their permission reaches.
 </Aside>
 
 ## Open the page
 
-Navigate to **Settings → Audit Log**, or go directly to `/audit`.
+Open **Auditing** in the sidebar, or go directly to `/audit`.
 
 ![Audit log overview](../../../../../assets/public-docs/operations/audit-log-overview.png)
 
@@ -23,9 +23,9 @@ Every entry is a **dotted action name** plus context. Actions group by the entit
 
 | Group | Examples |
 |---|---|
-| `auth.*` | `auth.login.success`, `auth.login.failed`, `auth.logout`, `auth.passkey.add` |
-| `user.*` | `user.create`, `user.update`, `user.delete`, `user.role.assign` |
-| `role.*` | `role.create`, `role.update`, `role.delete`, `role.permission.update` |
+| `auth.*` | `auth.login.success`, `auth.login.failed`, `auth.logout` |
+| `user.*` | `user.create`, `user.update`, `user.delete` |
+| `role.*` | `role.create`, `role.update`, `role.delete`, `role.permissions_updated` |
 | `organization.*` | `organization.create`, `organization.update`, `organization.delete` |
 
 Each row carries:
@@ -33,15 +33,15 @@ Each row carries:
 - **Timestamp** (UTC, displayed in browser local time)
 - **Action** (the dotted name)
 - **Outcome** — `success` or `failure`
-- **Actor** — user email + display name. For non-HTTP events (SSO sync, scheduler, CLI), the source is shown in parens, e.g. `(sso_sync)`.
-- **Resource** — entity type + truncated ID (e.g. `user / 12345678`)
+- **Actor** — user email or display name. When no user is recorded, non-HTTP events show their source in parens, e.g. `(sso_sync)`, and HTTP events show `(unauthenticated)`.
+- **Resource** — entity type + full ID (e.g. `user / <uuid>`)
 - **IP address** — for HTTP-originated events
-- **Details** — event-specific JSON metadata
+- **Context** — path, table, or other event-specific context shown in the table; full event-specific JSON metadata is shown when you open an event.
 
-The list is **append-only**: audit rows are written in the same database transaction as the action they record, so you can't have a successful state mutation without a corresponding audit row.
+Audit rows are written in the same database session as the action they record, but audit failures are logged and swallowed so they do not break the primary operation.
 
 <Aside>
-Workflow execution and integration sync events are *not* in the audit log — those live in **Execution History** and the per-integration sync log respectively. The audit log is for control-plane mutations (auth, identity, RBAC, org lifecycle).
+The audit log also records workflow and integration actions (for example `workflow.register` and `integration.create`), not only auth, identity, RBAC, and organization lifecycle actions.
 </Aside>
 
 ## Filtering
@@ -50,10 +50,10 @@ Workflow execution and integration sync events are *not* in the audit log — th
 
 The filter bar above the table:
 
-- **Action group** — dropdown: All, Authentication, Users, Roles, Organizations. Selecting a group filters server-side by the action prefix (`auth.`, `user.`, etc.).
-- **Outcome** — All, Success, or Failure. Use **Failure** to spot brute-force login attempts or permission errors that shouldn't be happening.
-- **Search box** — client-side filter over the current page. Matches action name, actor email/name, resource type, and IP. Use this to scope to a specific user or IP within a date range you've already loaded.
-- **Start / End date** — server-side date-range filter (UTC).
+- **Action filter** — dropdown: All actions, Authentication, Users, Roles, Organizations, Policy denials. Selecting a group filters server-side by the action prefix (`auth.`, `user.`, etc.).
+- **Outcome** — All outcomes, Success, or Failure. Use **Failure** to spot brute-force login attempts or permission errors that shouldn't be happening.
+- **Search box** — server-side free-text search over actor, organization, action, resource type, IP address, and event details.
+- **From / To date** — server-side date-range filter; date-only values use midnight UTC.
 
 Click the **Refresh** icon at the right to re-fetch with the current filters.
 
@@ -63,31 +63,24 @@ The table loads 50 rows per page, newest first. Use **Previous** / **Next** at t
 
 ## Retention
 
-Audit rows are written to the `audit_logs` table and are **not pruned by the platform**. Retention is whatever your database backup / archival policy enforces — Bifrost itself does not auto-delete old rows, and there is no `AUDIT_LOG_RETENTION` env var.
-
-If you have compliance retention requirements (e.g. "delete after 7 years"), schedule a database-level cleanup job against `audit_logs` matching your policy. The table is keyed on `timestamp` for fast range deletes.
+Audit rows are written to the `audit_logs` table. By default, events stay in the database for **30 days** (`hot_days`), then move to the archive. Archived events are deleted when they reach **365 days** of age (`archive_days`), counted from when the event happened. These windows are platform-wide settings, configurable in **Settings → Maintenance** or with `bifrost retention set audit`. To keep archived events indefinitely, set `archive_days` to null (the CLI accepts `forever`; the settings UI provides **Keep archives forever**).
 
 ## Export
 
-There is no built-in CSV/JSON export button on the page. To export audit data programmatically, hit the API directly:
+Use the **Export** button on the page to export a date range (at most 366 days) as a gzip JSONL file, including archived events. To export programmatically, queue an export with `POST /api/audit/exports` (JSON body with `start_date` and `end_date`), then download the finished job from `GET /api/audit/exports/{job_id}/download`.
 
-```bash
-curl -H "Authorization: Bearer $TOKEN" \
-  "$BIFROST_URL/api/audit?start_date=2026-01-01&end_date=2026-01-31&limit=1000"
-```
-
-The response is paginated JSON (same shape the UI consumes); follow `continuation_token` for additional pages. Pipe through `jq` to flatten to CSV for spreadsheet ingestion.
+To page through current events with the list API, use `limit` (default 50, maximum 500) and follow `continuation_token` for additional pages.
 
 ## Common queries
 
 **"Who created this user?"**
-Filter **Action group: Users**, search the user's email, look for the `user.create` row. The actor column shows who did it.
+Filter **Action filter: Users**, search the user's email, look for the `user.create` row. The actor column shows who did it.
 
 **"Are we under password-spray attack?"**
-Filter **Action group: Authentication, Outcome: Failure** and scan the IP column. Repeated failures from the same IP across many actor emails is the signal.
+Filter **Action filter: Authentication, Outcome: Failure** and scan the IP column. Repeated failures from the same IP across many actor emails is the signal.
 
 **"Who changed permissions on this role?"**
-Filter **Action group: Roles**, search the role's name in the search box. Look for `role.permission.update` rows; the `details` JSON includes the diff.
+Filter **Action filter: Roles**, search the role's name in the search box. Look for `role.permissions_updated` rows; open the event to see its `details` JSON.
 
 ## See also
 

@@ -5,7 +5,7 @@ description: Invite, organize, and manage platform users and pending invitations
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-The **Users** page is where platform admins create accounts, send registration invites, assign people to organizations, and disable or delete users. Each row shows the user's organization, invite status, and last login.
+The **Users** page is where authorized users create accounts, send registration invites, assign people to organizations, and disable or delete users. Each row shows the user's organization, invite status, and last login.
 
 ![Users page](../../../../../assets/public-docs/users/users.png)
 
@@ -14,9 +14,9 @@ The **Users** page is where platform admins create accounts, send registration i
 Every user carries an invite status that tells you where they are in onboarding:
 
 - **Active** — registered and able to sign in
-- **Pending** — invited, link still valid, not yet accepted
-- **Expired** — invited, but the registration link has passed its expiry
-- **Never invited** — account exists with no invite issued yet
+- **Pending invite** — invited, link still valid, not yet accepted
+- **Invite expired** — invited, but the registration link has passed its expiry
+- **Not invited** — account exists with no current invite (none issued yet, or the invite was revoked)
 
 The status column is sortable, so you can group pending and expired invites together to chase them down.
 
@@ -35,30 +35,35 @@ The status column is sortable, so you can group pending and expired invites toge
 </Steps>
 
 <Aside type="note">
-Registration links expire. If a user reports an expired link, use **Regenerate** from the row's action menu to mint a fresh one.
+Registration links expire. If a user reports an expired link, use **Generate Registration Link** from the row's action menu to mint a fresh one.
 </Aside>
 
 ## Row Actions
 
-Open the action menu (⋯) on any row to:
+Open the action menu (⋯) on any row. The actions you see depend on your permissions for that user's organization.
 
-- **Resend invite** — fire the invite automation again for a pending or expired user
-- **Regenerate link** — create a new registration URL and show it for copying
-- **Copy link** — grab the current registration URL
-- **Revoke invite** — invalidate the pending link
+For users who are not yet **Active**:
+
+- **Resend Invite** / **Send Invite** — mint a fresh registration link and fire the invite automation for a pending or expired user, or send the first invite for a user who has not been invited
+- **Generate Registration Link** — create a new registration URL and show it for copying
+- **Copy Registration Link** — generate a fresh registration URL and show it for copying
+- **Revoke Invite** — invalidate the pending link (shown only for pending or expired invites)
+
+For any user:
+
 - **Disable / Enable** — block or restore platform access without deleting data
 - **Delete** — permanently remove the user and associated data
 
-Disabling is reversible; deleting is not. Use **Show disabled** above the table to surface accounts you've turned off.
+Disabling is reversible; deleting is not. Use **Show Inactive** above the table to surface accounts you've turned off.
 
 ## Bulk Actions
 
 Select multiple users with the row checkboxes (you can't select yourself). A bulk action bar appears with:
 
-- **Move to organization** — reassign selected users to another org
+- **Move to Org** — reassign selected users to another org
 - **Replace Roles** — replace the selected users’ additional role assignments
 - **Set Base Role** — set the base role separately across the selection
-- **Disable / Enable** — toggle access for everyone selected
+- **Disable** / **Enable** — shown depending on whether the selection is active, inactive, or mixed
 
 Available actions depend on your permissions and organization reach. See [Base Role Defaults](/docs/how-to-guides/operations/base-role-defaults) for new-account provisioning.
 
