@@ -41,10 +41,14 @@ Reference form field values with `context.field.*`:
 ```javascript
 // Show field if checkbox checked
 context.field.is_manager === true
+```
 
+```javascript
 // Show if dropdown has specific value
 context.field.department === "engineering"
+```
 
+```javascript
 // Show if field has any value
 context.field.email && context.field.email.length > 0
 ```
@@ -71,18 +75,22 @@ context.field.email && context.field.email.length > 0
 
 Reference launch workflow results with `context.workflow.*`:
 
-```javascript
-// In visibility expression
-context.workflow.is_admin === true
+Visibility expression:
 
-// In HTML content
+```javascript
+context.workflow.is_admin === true
+```
+
+HTML Content:
+
+```jsx
 <p>Welcome, {context.workflow.user_name}!</p>
 ```
 
 Default values do not support context expressions. Set a static default value, or use the workflow result in a visibility expression or HTML content.
 
 <Aside type="tip">
-Click **Info** button in form builder to see all available `context.workflow` data.
+Click **Show Context** in form builder to see all available `context.workflow` data.
 </Aside>
 
 ## Accessing URL Parameters
@@ -96,11 +104,15 @@ First, enable the parameter on a form field:
 
 Example URL: `/execute/<form-id>?customer_id=123`
 
-```javascript
-// In visibility expression
-context.query.customer_id !== undefined
+Visibility expression:
 
-// In HTML content
+```javascript
+context.query.customer_id !== undefined
+```
+
+HTML Content:
+
+```jsx
 <p>Customer ID: {context.query.customer_id}</p>
 ```
 
@@ -111,33 +123,30 @@ context.query.customer_id !== undefined
 ```javascript
 // Show if another field has specific value
 context.field.request_type === "urgent"
+```
 
+```javascript
 // Show if user is admin
 context.workflow.is_admin === true
+```
 
+```javascript
 // Show if URL parameter provided
 context.query.edit_mode === "true"
 ```
 
-### Pre-fill Fields
+### Field Defaults
 
 Default values only support static values. A launch workflow does not populate form fields automatically: its results are available in `context.workflow` for visibility expressions and HTML content. URL parameters are likewise available in `context.query`, not as field values.
 
 ### Display Dynamic Content
 
 ```jsx
-{/* Show user-specific message */}
 <div className="p-4 bg-blue-50 rounded-lg">
   <p>Hello {context.workflow.user_name}!</p>
   <p>Selected department: {context.field.department}</p>
+  {context.workflow.is_premium && <p>Premium features enabled</p>}
 </div>
-
-{/* Conditional content */}
-{context.workflow.is_premium && (
-  <div className="p-4 bg-gold-50 rounded-lg">
-    <p>Premium features enabled</p>
-  </div>
-)}
 ```
 
 ## Null Safety
@@ -147,20 +156,26 @@ Always check if values exist before using them:
 ```javascript
 // Safe check for field value
 context.field.email && context.field.email.length > 0
+```
 
+```javascript
 // Safe check for workflow data
 context.workflow.user_name || "Guest"
+```
 
+```javascript
 // Safe navigation
 context.workflow.user?.email
+```
 
+```javascript
 // Safe array check
 context.workflow.permissions?.includes("admin")
 ```
 
 ## Troubleshooting
 
-**Undefined values**: Use Info button in form builder to see available context. Verify launch workflow returns expected data.
+**Undefined values**: Use **Show Context** in form builder to see available context. Verify launch workflow returns expected data.
 
 **Field not updating**: Form fields update in real-time. Visibility and HTML content re-evaluate when referenced fields change.
 
@@ -170,5 +185,5 @@ context.workflow.permissions?.includes("admin")
 
 - [Show Fields Based on User Permissions](/docs/how-to-guides/forms/visibility-rules) - Conditional visibility
 - [Display Personalized Welcome Messages](/docs/how-to-guides/forms/html-content) - Dynamic content
-- [Pre-fill Forms from URL Parameters](/docs/how-to-guides/forms/startup-workflows) - Launch workflows
+- [Load Form Context with a Launch Workflow](/docs/how-to-guides/forms/startup-workflows) - Launch workflows
 - [Context Object Reference](/docs/how-to-guides/forms/context-field-references/) - Complete API reference

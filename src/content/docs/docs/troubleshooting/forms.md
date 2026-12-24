@@ -15,7 +15,7 @@ The API's health endpoints (`/health`, `/health/ready`) are on port 8000 inside 
 
 ### Check 2: Permissions
 
-- You must have access to the form: `forms.read`, or `forms.readbasic` with a form access level that includes you (Role-based forms require one of the form's assigned roles; Everyone except external users and Everyone cover signed-in users)
+- You must have access to the form: `forms.read`, or `forms.readbasic` with a form access level that includes you (Role-based forms require one of the form's assigned roles; **Everyone except external users** excludes external users even when signed in)
 - The form's organization must be within your reach (for example, your own organization, or Global for a global form)
 - The form must be enabled; disabled forms do not load
 - The Website Embed's Public Access (Share Form → Website Embed → Public Access) requires the form to be published; changes to the form's capabilities pause the embed until they are reviewed again

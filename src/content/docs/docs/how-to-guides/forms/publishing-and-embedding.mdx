@@ -81,7 +81,7 @@ params["hmac"] = all_fields_signature(params, "shared-secret")
 iframe_src = f"https://bifrost.example.com/embed/forms/FORM_ID?{urlencode(params)}"
 ```
 
-For One Field, set `hmac` to `one_field_signature(params["agent_id"], secret)` when the chosen field is `agent_id`. Treat every query parameter except the chosen field as unsigned in One Field mode.
+For One Field, set `hmac` to `one_field_signature(params["agent_id"], secret)` when the chosen field is `agent_id`. Use `urlencode(params)` to URL-encode the Base64 signature when building the iframe URL. Treat every query parameter except the chosen field as unsigned in One Field mode.
 
 <Aside type="caution">
   Treat HMAC secrets like credentials. Rotate or deactivate a secret if it is exposed, and keep signing logic on a trusted server instead of in browser code.

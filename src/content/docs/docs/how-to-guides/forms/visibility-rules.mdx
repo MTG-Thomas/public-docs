@@ -74,8 +74,8 @@ async def get_user_permissions(context: ExecutionContext):
 <Steps>
 
 1. Open form in builder
-2. Right panel → **Launch Workflow** section
-3. Select `get_user_permissions`
+2. Click the pencil button to open the form information dialog
+3. Under **Launch Workflow (Optional)**, select `get_user_permissions`
 4. Save form
 
 </Steps>
@@ -95,7 +95,7 @@ First, open the form builder and click the gear icon on a field to edit it. Scro
     - **Visibility Expression**:
 
     ```javascript
-    context.workflow.is_budget_approver === true;
+    context.workflow.is_budget_approver === true
     ```
 
 2. **Add team management field**:
@@ -105,7 +105,7 @@ First, open the form builder and click the gear icon on a field to edit it. Scro
     - **Visibility Expression**:
 
     ```javascript
-    context.workflow.is_manager === true;
+    context.workflow.is_manager === true
     ```
 
 3. **Add system config field**:
@@ -115,7 +115,7 @@ First, open the form builder and click the gear icon on a field to edit it. Scro
     - **Visibility Expression**:
 
     ```javascript
-    context.workflow.is_admin === true;
+    context.workflow.is_admin === true
     ```
 
 4. **Add basic field** (always visible):
@@ -143,14 +143,14 @@ First, open the form builder and click the gear icon on a field to edit it. Scro
 Show field if user has ANY of several roles:
 
 ```javascript
-context.workflow.is_admin === true || context.workflow.is_manager === true;
+context.workflow.is_admin === true || context.workflow.is_manager === true
 ```
 
 Show field if user has ALL roles:
 
 ```javascript
 context.workflow.is_admin === true &&
-    context.workflow.can_approve_budget === true;
+    context.workflow.can_approve_budget === true
 ```
 
 ### Department-Scoped Visibility
@@ -200,21 +200,21 @@ async def get_permissions(context: ExecutionContext):
 Check if array contains specific permission:
 
 ```javascript
-context.workflow.permissions.includes("admin");
+context.workflow.permissions?.includes("admin")
 ```
 
 Check if user has access to specific department:
 
 ```javascript
-context.workflow.departments.includes("engineering");
+context.workflow.departments?.includes("engineering")
 ```
 
 Check if user has ANY of several permissions:
 
 ```javascript
 ["admin", "manager"].some((perm) =>
-    context.workflow.permissions.includes(perm)
-);
+    context.workflow.permissions?.includes(perm)
+)
 ```
 
 ### Combine with Field Values
@@ -224,12 +224,12 @@ Mix launch workflow data with field values:
 ```javascript
 // Show field if admin OR if requesting for self
 context.workflow.is_admin === true ||
-    context.field.user_id === context.workflow.user_id;
+    context.field.user_id === context.workflow.user_id
 ```
 
 ```javascript
 // Show approval field only for high budget + approver role
-context.field.budget > 10000 && context.workflow.can_approve_budget === true;
+context.field.budget > 10000 && context.workflow.can_approve_budget === true
 ```
 
 ### Parameterized Permissions
@@ -276,7 +276,7 @@ Group multiple admin fields with same visibility:
 
 ```javascript
 // Apply to all admin fields
-context.workflow.is_admin === true;
+context.workflow.is_admin === true
 ```
 
 ### Tiered Access
@@ -296,13 +296,17 @@ async def get_user_tier(context: ExecutionContext):
 
 ```javascript
 // Show pro feature field
-context.workflow.tier === "pro" || context.workflow.tier === "enterprise";
+context.workflow.tier === "pro" || context.workflow.tier === "enterprise"
+```
 
+```javascript
 // Show enterprise-only field
-context.workflow.tier === "enterprise";
+context.workflow.tier === "enterprise"
+```
 
+```javascript
 // Show if specific feature enabled
-context.workflow.features.includes("advanced_reporting");
+context.workflow.features?.includes("advanced_reporting")
 ```
 
 ### Conditional Required Fields
@@ -337,8 +341,8 @@ async def process_request(
 
 1. **Test launch workflow** independently:
 
-    - Click **Play** button next to Launch Workflow in form builder
-    - Click **Execute**
+    - Click **Test Launch Workflow** in the form builder
+    - Click **Run & View Results**
     - Verify returned permissions are correct
 
 2. **Check context in browser** (platform admins only):
@@ -368,40 +372,55 @@ async def process_request(
 
 ```javascript
 // Equality
-context.workflow.is_admin === true;
-context.workflow.role === "manager";
+context.workflow.is_admin === true
+```
 
+```javascript
+context.workflow.role === "manager"
+```
+
+```javascript
 // Inequality
-context.workflow.status !== "inactive";
+context.workflow.status !== "inactive"
+```
 
+```javascript
 // Greater than / less than
-context.workflow.access_level > 5;
+context.workflow.access_level > 5
 ```
 
 ### Logical Operators
 
 ```javascript
 // AND - both must be true
-condition1 && condition2;
+condition1 && condition2
+```
 
+```javascript
 // OR - either can be true
-condition1 || condition2;
+condition1 || condition2
+```
 
+```javascript
 // NOT - invert condition
-!context.workflow.is_disabled;
+!context.workflow.is_disabled
 ```
 
 ### Array Operations
 
 ```javascript
 // Check if array contains value
-context.workflow.permissions.includes("admin");
+context.workflow.permissions?.includes("admin")
+```
 
+```javascript
 // Check if any match
-["admin", "manager"].some((role) => context.workflow.roles.includes(role));
+["admin", "manager"].some((role) => context.workflow.roles?.includes(role))
+```
 
+```javascript
 // Check if all match
-["read", "write"].every((perm) => context.workflow.permissions.includes(perm));
+["read", "write"].every((perm) => context.workflow.permissions?.includes(perm))
 ```
 
 ### Null Safety
@@ -410,13 +429,17 @@ Always check for null/undefined when values might be missing:
 
 ```javascript
 // Safe check
-context.workflow.department && context.workflow.department === "engineering";
+context.workflow.department && context.workflow.department === "engineering"
+```
 
+```javascript
 // Optional chaining
-context.workflow.department?.length > 0;
+context.workflow.department?.length > 0
+```
 
+```javascript
 // Default value
-(context.workflow.role || "user") === "admin";
+(context.workflow.role || "user") === "admin"
 ```
 
 ## Best Practices
