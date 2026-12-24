@@ -414,7 +414,7 @@ content = await files.read("data/config.json")
 image_bytes = await files.read_bytes("images/logo.png")
 
 # Read uploaded file from form
-uploaded = await files.read("uploads/form_id/uuid/file.txt", location="uploads")
+uploaded = await files.read("form_id/uuid/file.txt", location="uploads")
 ```
   </TabItem>
 
