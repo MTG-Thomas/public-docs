@@ -234,13 +234,13 @@ instead.
     ./debug.sh
     ```
 
-3. **Access at** `http://localhost:3000`
+3. **Access at the URL printed by `./debug.sh`** — in port mode it is `http://localhost:<port>` on an auto-picked port, and in NetBird mode it is an ephemeral public HTTPS URL (no host port is bound).
 
 </Steps>
 
 | Service | Dev Behavior |
 |---------|--------------|
-| **api** | Hot reload with uvicorn, debugpy on port 5678 |
+| **api** | Hot reload with uvicorn (`--reload`) |
 | **worker** | Auto-restart on code changes |
 | **client** | Vite dev server with HMR |
 

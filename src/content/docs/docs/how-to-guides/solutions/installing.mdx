@@ -52,7 +52,7 @@ A wrong password is rejected with a `422`.
 
 ### Resolving collisions
 
-If the zip carries config or table values that conflict with what's already in the target, the install stops with a `409` naming the conflicting keys. Re-run with the matching override:
+If the zip carries config or table values that conflict with what's already in the target, the install fails, naming the conflicting keys. Re-run with the matching override:
 
 | Flag | Effect |
 |------|--------|
@@ -71,7 +71,7 @@ A git-connected install is created through the Solutions catalog UI. Point it at
 
 2. Review the parse-only preview of what the Solution would create.
 
-3. Confirm to install. Bifrost creates the git-connected install and deploys the repo's current HEAD.
+3. Confirm to install. Bifrost creates the git-connected install and deploys the ref you entered, or the repository's default branch if you left it blank.
 
 </Steps>
 

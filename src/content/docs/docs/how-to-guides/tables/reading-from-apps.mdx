@@ -80,24 +80,25 @@ those cases, use `tables.query()` directly (no live updates) or filter client-si
 
 ## Sorting and pagination
 
-Pass `order_by` / `order_dir` for sort, `limit` / `offset` for one-shot pagination:
+Pass `order_by` / `order_dir` for sort, `page` / `pageSize` for pagination (`page` is 1-indexed, default `1`; `pageSize` defaults to `100`):
 
 ```tsx
-const { rows } = useTable("tickets", {
+const { rows, total, totalPages } = useTable("tickets", {
   where: { status: "open" },
-  order_by: "created_at",
+  order_by: "priority",
   order_dir: "desc",
-  limit: 50,
+  page: 1,
+  pageSize: 50,
 });
 ```
 
-The server caps `limit` at 1000. For tables that may grow past that, use `useTablePaged` instead — it loops with `offset` and `skip_count: true` after the first page.
+`order_by` names a field in the row's `data`. It can't sort by built-in columns such as `created_at`; omit `order_by` to sort by creation time. The server caps `pageSize` at 1000. For tables that may grow past that, use `useInfiniteTable` instead — it loops with `offset` and `skip_count: true` after the first page.
 
 ```tsx
-import { useTablePaged } from "bifrost";
+import { useInfiniteTable } from "bifrost";
 
 export function ContactsList() {
-  const { rows, loadMore, hasMore, loading } = useTablePaged("contacts", {
+  const { rows, loadMore, hasMore, loading } = useInfiniteTable("contacts", {
     pageSize: 100,
   });
   return (
@@ -172,9 +173,9 @@ The platform also writes a `policy.deny` row to the audit log automatically when
 | Use case                                  | Surface                                   |
 | ----------------------------------------- | ----------------------------------------- |
 | Live-updating UI in a custom app          | `useTable` hook                           |
-| Paginated list in a custom app            | `useTablePaged` hook                      |
+| Paginated list in a custom app            | `useInfiniteTable` hook                  |
 | One-shot read in an app (no live updates) | `tables.query()` from the imperative SDK  |
-| Read or write from a workflow             | `sdk.tables.get("name")` then `.query()` / `.insert()` etc. |
+| Read or write from a workflow             | `tables.query("name", …)` / `tables.get("name", id)` / `tables.insert(…)` etc. (imported as `from bifrost import tables`) |
 | Server-to-server batch jobs               | Workflow SDK (runs as the workflow's principal) |
 
 App requests run as the **logged-in user**, so all policies evaluate against that user's `user_id`, `organization_id`, and roles. Workflow requests run as the **workflow's execution context** — typically a service principal — so own-row patterns based on `{ user: user_id }` won't work the way you'd expect from a workflow. Design your policies with both surfaces in mind.

@@ -28,7 +28,8 @@ The descriptor is pure **definition**. It carries no install id and no install s
 | `slug` | string | Yes | Definition identity. The dividing line between an instance (same slug, many installs) and a fork (new slug). Keep it stable. |
 | `name` | string | Yes | Display name shown on the `/solutions` catalog. |
 | `version` | string | No | Free-form bundle version recorded on the install at deploy time. PEP 440 ordering is only attempted by the server's downgrade gate; unordered versions never block. |
-| `global_repo_access` | bool | No | Whether the Solution's code may import shared modules from `_repo/`. Defaults to `false`. Unrelated to install scope. |
+| `allow_outbound_access` | bool | No | Whether the install may fall back to shared `_repo/` resources (module imports, loose org/global workflows, tables, and files). Defaults to `false`. Unrelated to install scope. The deprecated `global_repo_access` key is still accepted as an alias. |
+| `allow_inbound_access` | bool | No | Whether other installs may target this install via a per-call `solution=` ref. Defaults to `true`. |
 | `git_connected` | bool | No | Whether this install tracks a git repo. Defaults to `false`. |
 | `git_repo_url` | string | No | The connected repo URL. |
 | `repo_subpath` | string | No | Subfolder of the connected repo holding this descriptor (omni-repo: one repo, a folder per solution). `null` => repo root. |
@@ -40,7 +41,8 @@ The descriptor is pure **definition**. It carries no install id and no install s
 slug: hr-portal
 name: HR Portal
 version: 1.2.0
-global_repo_access: false
+allow_outbound_access: false
+allow_inbound_access: true
 logo: assets/icon.svg
 ```
 
@@ -50,7 +52,7 @@ The workspace binding lives in local `.env` (`BIFROST_SOLUTION_ID`, `BIFROST_SOL
 
 ## `.bifrost/` — the manifest
 
-The descriptor *indexes* the split manifest files; the manifest holds per-entity content. Every file is a top-level key whose value is a map keyed by entity UUID (configs by key).
+The descriptor *indexes* the split manifest files; the manifest holds per-entity content. Each file is a top-level key whose value is a map, keyed by entity UUID — except `configs.yaml` (keyed by config key/UUID) and `connections.yaml` (keyed by name).
 
 | File | Top-level key | Holds |
 |------|---------------|-------|
@@ -64,7 +66,7 @@ The descriptor *indexes* the split manifest files; the manifest holds per-entity
 | `claims.yaml` | `claims` | Custom Claim definitions (name, type, query) |
 | `apps.yaml` | `apps` | App entries (`id`, `slug`, `name`, `path`, `app_model`, dependencies, roles) |
 
-Deploy bundles **all** `functions/*.py` source into the install but creates a workflow **row** only for functions listed in `workflows.yaml`. App `path` points at a source directory (e.g. `apps/hr-portal`) holding only TSX/TS/CSS source — no metadata files.
+Deploy bundles **all** `functions/*.py` source into the install but creates a workflow **row** only for functions listed in `workflows.yaml`. App `path` points at a source directory (e.g. `apps/hr-portal`) holding the app's source and build inputs (TSX/TS/JS/CSS/HTML, images, fonts, and `public/` assets).
 
 ### Portable by omission
 

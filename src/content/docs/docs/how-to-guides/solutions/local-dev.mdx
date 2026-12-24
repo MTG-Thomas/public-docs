@@ -68,7 +68,7 @@ The `.env` binding is local state, not portable source. It records the bound ins
 bifrost solution sdk update
 ```
 
-For a Solution with multiple apps, select one with `--app <slug>`. Workflow hooks in the refreshed SDK stream progress and results from both local and deployed workflows.
+For a Solution with multiple apps, pass `--app <slug>` to `sdk update` (required when there is more than one app). `start` itself takes the app slug as a positional argument, not `--app`. Workflow hooks in the refreshed SDK stream progress and results from both local and deployed workflows.
 
 ## One origin, two processes
 
@@ -78,7 +78,7 @@ For a Solution with multiple apps, select one with `--app <slug>`. Workflow hook
 - **Workflow calls** using a manifest name, `path::function`, or manifest UUID resolve against your local source first — no deploy needed.
 - **Everything else** (auth, tables, configs, integrations) is proxied to your dev instance with the bound Solution id and org context.
 
-Local import errors and ambiguous workflow names are returned to the app and printed in the terminal. They never silently fall through to a deployed copy. An unresolved ref is proxied only when the Solution descriptor enables `global_repo_access`.
+Local import errors and ambiguous workflow names are returned to the app and printed in the terminal. They never silently fall through to a deployed copy. An unresolved ref is proxied only when the Solution descriptor enables `allow_outbound_access` (the deprecated `global_repo_access` alias is still accepted).
 
 <Aside type="note">
 Vite binds `--port + 1` with `--strictPort`. If either port is in use, free it or pick a different base port with `--port`.
@@ -110,11 +110,11 @@ Use `--host` for the listening interface and `--public-url` for the URL opened b
 
 ## Recover an expired session
 
-The proxy refreshes expired CLI credentials and coordinates simultaneous refreshes from browser and local workflow requests. If the refresh token has also expired, the app shows **Session expired**. Run `bifrost login` in the workspace, then reload the app.
+The proxy refreshes expired CLI credentials and coordinates simultaneous refreshes from browser and local workflow requests. If the refresh token has also expired, the app shows a **Something went wrong** page saying the local Solution dev session can no longer authenticate requests. Run `bifrost login` in another terminal, then use **Try Again** to recover the preview.
 
 ## Change org or global scope
 
-`start` uses the install recorded in `.env`; it does not take `--org` or `--global`. To run against another org or a global install, create or bind that install first, then restart the dev server.
+`start` uses the install recorded in `.env` by default, and can override it with `--solution <id-or-unique-slug>`. It does not take `--org` or `--global`. To run against another org or a global install, create or bind that install first, then restart the dev server (or pass `--solution` for that install).
 
 ## Stop
 

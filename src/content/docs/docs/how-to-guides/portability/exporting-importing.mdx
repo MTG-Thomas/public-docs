@@ -14,7 +14,7 @@ A Solution packages a workspace into a single distributable unit and tracks it t
 What you used the old flow for maps onto Solutions like this:
 
 - **Promote dev → prod, or share with another environment** — author a Solution and `bifrost solution deploy`, or hand someone a zip from `bifrost solution export` to `bifrost solution install`.
-- **Back up a known-good state, including secrets** — `bifrost solution export --mode full --password <password>` produces a Fernet-encrypted backup; restore it with `bifrost solution install <zip> --password <password>`.
+- **Back up a known-good state, including secrets** — `bifrost solution export <ref> --mode full --password <password>` produces a backup whose secrets (and other encrypted-tier payloads) are Fernet-encrypted with that password; restore it with `bifrost solution install <zip> --password <password>`.
 - **Keep a target environment from drifting** — a Solution's entities are read-only in the target; updates arrive only through deploy or auto-pull, so nobody edits them by hand.
 
 ![The Solutions catalog](../../../../../assets/public-docs/core-concepts/solutions.png)
