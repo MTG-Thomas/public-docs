@@ -305,9 +305,7 @@ async def count(
     table: str,
     where: dict[str, Any] | None = None,
     scope: str | None = None,
-    *,
-    group_by: str | None = None,
-) -> int | DocumentCountResult
+) -> int
 ```
 
 #### Example
@@ -315,14 +313,6 @@ async def count(
 ```python
 total = await tables.count("customers")
 active = await tables.count("customers", where={"status": "active"})
-```
-
-With `group_by`, the result is a `DocumentCountResult`. Each entry in `groups` has a value and a count.
-
-```python
-statuses = await tables.count("customers", group_by="status")
-for group in statuses.groups:
-    print(group.value, group.count)
 ```
 
 ## Filter Operators
