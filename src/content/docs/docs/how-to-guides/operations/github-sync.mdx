@@ -26,7 +26,7 @@ Select **Workspace Sync**, then give Bifrost access to the repository in one of 
 - **GitHub App.** Under **Connect With a GitHub App**, choose **Create a New App** or **Use Existing App** and complete the setup. Click **Authorize With GitHub**, install the App on the account that owns the repository, and click **Refresh Installations** if the installation is not listed. Select the installation and repository, then click **Use Selected Repository**.
 - **Personal access token.** Paste a token that can access the repository into **GitHub Personal Access Token** and click **Validate**. Bifrost saves the token and lists the repositories it can reach. Select one, or click **Create New** to create a repository in your account.
 
-Then choose the branch to sync with. With a GitHub App, Bifrost preselects the default branch of the repository. With a token, it preselects `main`, or `master` when there is no `main`.
+Then choose the branch to sync with. With a GitHub App, Bifrost preselects the default branch of the repository. With a token, Bifrost selects `main` if it exists, then looks for `master` if `main` is missing. If neither exists, choose a branch from the list.
 
 <Steps>
 
