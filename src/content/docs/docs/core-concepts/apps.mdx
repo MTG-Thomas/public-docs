@@ -96,7 +96,7 @@ import { Phone } from "lucide-react";              // icons
 ```
 
 <Aside type="note">
-**The #1 v1→v2 confusion.** The legacy v1 model injected ~40 shadcn components plus React, react-router, and lucide all under one `from "bifrost"` import. v2 does **not** do that — `"bifrost"` is only the SDK. See the [Web SDK v2 reference](/docs/sdk-reference/) for the full export list.
+**The #1 v1→v2 confusion.** The legacy v1 model injected ~40 shadcn components plus React, react-router, and lucide all under one `from "bifrost"` import. v2 does **not** do that — `"bifrost"` is only the SDK. See [Develop and deploy an independent App](/docs/how-to-guides/apps/independent-apps/) for v2 SDK setup.
 </Aside>
 
 ### Workflow hooks
@@ -106,10 +106,10 @@ Run workflows by portable `path::function` ref (or UUID — bare names aren't un
 ```tsx
 import { useWorkflowQuery, useWorkflowMutation } from "bifrost";
 
-const { data, isLoading, refetch } = useWorkflowQuery("functions/list_clients.py::main");
+const { data, loading, refresh } = useWorkflowQuery("functions/list_clients.py::main");
 
-const { execute, isLoading: saving } = useWorkflowMutation("functions/save.py::main");
-await execute({ customer_id: "123" });
+const { mutate, loading: saving } = useWorkflowMutation("functions/save.py::main");
+await mutate({ customer_id: "123" });
 ```
 
 ## V1 legacy inline Apps
@@ -147,7 +147,7 @@ Control who can open an app with `access_level`:
 - `authenticated` — signed-in users except external users
 - `role_based` — specific roles only (set `role_ids`)
 
-Inside an app, gate UI on the current user's roles with `useUser()` / `hasRole()` (and `RequireRole` in v1). See the [SDK reference](/docs/sdk-reference/) for the exact shapes.
+Inside an app, gate UI on the current user's roles with `useUser()` / `hasRole()` (and `RequireRole` in v1). See the [Code Apps reference](/docs/sdk-reference/app-builder/code-apps/#useuser) for the v1 API.
 
 ## Next Steps
 

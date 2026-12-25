@@ -9,20 +9,23 @@ Every workflow and script execution goes through various states and can complete
 
 ### Status Types
 
+- **SCHEDULED**: Scheduled to run later
+- **PENDING**: Queued and not yet started
+- **RUNNING**: Currently executing
+- **CANCELLING**: Cancellation requested, but execution has not yet stopped
 - **SUCCESS**: Execution completed successfully with no errors
 - **FAILED**: Execution encountered an exception and could not complete
 - **COMPLETED_WITH_ERRORS**: Execution completed but returned explicit failure result
 - **TIMEOUT**: Execution exceeded the configured timeout limit
-- **CANCELLED**: Execution was manually cancelled by the user
-- **PENDING**: Queued for async execution (not yet started)
-- **RUNNING**: Currently executing
+- **STUCK**: Execution did not respond to cancellation within the grace period
+- **CANCELLED**: Execution was cancelled
 
 ### How Status is Determined
 
 **SUCCESS**:
 - No exceptions raised
 - Workflow/script completes normally
-- Returns any value (or no return)
+- Returns a value other than a dict with `"success": False` (or no return)
 
 **FAILED**:
 - Any uncaught exception is raised
@@ -48,13 +51,15 @@ async def process_customer(context: ExecutionContext, customer_id: str):
 
 ## Error Types
 
-Bifrost provides different exception types for different error scenarios:
+Bifrost provides different exception types for different error scenarios. In the examples on this page, helpers such as `get_customer` stand for your own code.
+
+**Execution diagnostics access** means `executions.read` for your own runs, or `executions.read.all` for other people's runs too.
 
 ### UserError
 
 **Purpose**: Errors that should be displayed to end users.
 
-Use `UserError` when you want to show a specific error message to users (not just platform admins). These are validation errors, business logic failures, or any error that users should see and understand.
+Use `UserError` for a message written for the person running the workflow. It is logged as written, with no traceback. Typical uses are validation errors, business logic failures, or any error that users should see and understand.
 
 ```python
 from bifrost import UserError, workflow, ExecutionContext
@@ -75,38 +80,38 @@ async def create_license(context: ExecutionContext, license_key: str):
 ```
 
 **What users see**:
-- **Regular users**: See your error message exactly as written
-- **Platform admins**: See your error message plus full technical details
+- **Users who can view the execution**: See your error message exactly as written
+- **Users with execution diagnostics access**: See the same message, but no traceback is added for `UserError`
 
 ### Standard Python Exceptions
 
-**Purpose**: Technical/internal errors that should be hidden from regular users.
+**Purpose**: Technical failures and unexpected errors.
 
-Use standard Python exceptions (ValueError, RuntimeError, etc.) for technical errors, bugs, or unexpected failures that users shouldn't see.
+Use standard Python exceptions (ValueError, RuntimeError, etc.) for technical errors, bugs, or unexpected failures. The exception message is still shown to anyone who can view the execution, so don't put secrets, customer data, or raw API responses in it.
 
 ```python
 @workflow(name="sync_data")
 async def sync_data(context: ExecutionContext, api_endpoint: str):
-    # Technical error - hidden from regular users
+    # Technical error
     if not api_endpoint.startswith('https://'):
         raise ValueError("API endpoint must use HTTPS")
 
     response = await call_external_api(api_endpoint)
 
     if response.status_code == 500:
-        # Internal server error - hide details from users
-        raise RuntimeError(f"API returned 500: {response.text}")
+        # Internal server error
+        raise RuntimeError(f"Upstream API returned {response.status_code}")
 
     return response.data
 ```
 
 **What users see**:
-- **Regular users**: Generic message: "An error occurred during execution"
-- **Platform admins**: Full exception details including traceback
+- **Users who can view the execution**: The exception message in the execution's error field, and a generic "An error occurred during execution" log entry
+- **Users with execution diagnostics access**: The same, plus the full traceback in the logs
 
 ### WorkflowError Variants
 
-These are specialized exceptions for internal Bifrost operations:
+These are exported workflow error types. The engine treats them as failures, so raising one ends the execution with **FAILED** status:
 
 ```python
 from bifrost import ValidationError, IntegrationError, ConfigurationError
@@ -184,7 +189,7 @@ async def critical_process(context: ExecutionContext, customer_id: str):
 if not email_is_valid(email):
     raise UserError("Please provide a valid email address")
 
-# ✅ Technical error (hidden from users)
+# ✅ Technical error
 if api_response.status_code >= 500:
     raise RuntimeError(f"Upstream API error: {api_response.status_code}")
 
@@ -244,31 +249,32 @@ except ValueError as e:
 
 ## Debugging Errors
 
-### For Platform Admins
+### With Execution Diagnostics Access
 
-When viewing execution results as a platform admin, you'll see:
+When viewing execution results with diagnostics access, you'll see:
 
 - Full error messages and exception types
-- Complete stack traces in the logs
+- Complete stack traces in the logs (except for `UserError`, which logs only its message)
 - All captured variables at the time of failure
+- Debug log entries
 - Integration call history
 
-### For Regular Users
+### Without Execution Diagnostics Access
 
-Regular users see:
+Users who can view the execution but do not have diagnostics access see:
 
-- UserError messages (exactly as written)
-- Generic message for other exceptions: "An error occurred during execution"
+- The exception message in the execution's error field (exactly as written for `UserError`)
+- A generic "An error occurred during execution" log entry for other exceptions
 - Logger output (info, warning, error messages)
-- Filtered logs without technical stack traces
+- Logs without debug entries or tracebacks
 
 ## Error Visibility Summary
 
-| Error Type | Regular Users | Platform Admins |
-|------------|---------------|-----------------|
-| `UserError` | See full message | See full message + traceback |
-| `ValueError`, `RuntimeError`, etc. | "An error occurred during execution" | See full message + traceback |
-| `WorkflowError` variants | "An error occurred during execution" | See full message + traceback |
+| Error Type | Users without diagnostics access | Users with diagnostics access |
+|------------|---------------------------------|------------------------------|
+| `UserError` | See full message | See full message (no traceback added) |
+| `ValueError`, `RuntimeError`, etc. | See exception message in error field; generic log entry | See full message + traceback |
+| `WorkflowError` variants | See exception message in error field; generic log entry | See full message + traceback |
 | `logger.error()` | See message | See message |
 | `logger.warning()` | See message | See message |
 | `logger.info()` | See message | See message |

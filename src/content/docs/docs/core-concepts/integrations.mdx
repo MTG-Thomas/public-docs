@@ -12,7 +12,7 @@ Integrations are the bridge between Bifrost and external APIs. They combine OAut
 
 **Configs are for arbitrary org-scoped or global key-value pairs that don't represent a connection** — feature flags, default labels, retry counts, anything that isn't an outgoing connection identity.
 
-**Per-org override pattern:** link an integration to a Bifrost organization-list data provider in your form (a workflow you author with `@data_provider` that returns `[{ "label": org.name, "value": org.id }]` from `bifrost.organizations.list()`). The form's selected org becomes the workflow's org context, and `integrations.get()` then returns that org's mapping and entity_id automatically. This is the canonical way to scope an integration call to an arbitrary org from a form.
+**Per-org override pattern:** run a global form in the target organization using **Run in Organization**. You need permission to discover organizations, read the form, and execute workflows in the target organization. An org-scoped form runs in its own organization. The run's organization determines which organization mapping and `entity_id` `integrations.get()` resolves.
 </Aside>
 
 ## What Are Integrations?
@@ -21,7 +21,7 @@ An integration represents a connection to an external service like Microsoft Gra
 
 ![Integrations List](../../../../assets/public-docs/core-concepts/integrations.png)
 
-For OAuth integrations, the list rolls the default connection and organization overrides into one status. **Connected** means every connection is healthy, **Degraded** means the integration has both healthy and failed connections, **Failed** means every connection failed, and **None** means no connection exists. Select the status to open the connection-count breakdown.
+For OAuth integrations, the list rolls the default connection and organization overrides into one status. **Connected** means at least one connection is connected and none have failed, **Degraded** means some are connected and some have failed, **Failed** means at least one has failed and none are connected, and **None** means no connection is connected or failed. Select the status to open the connection-count breakdown.
 
 Integrations provide:
 
@@ -52,14 +52,9 @@ tenant_id = integration.entity_id               # Org-specific
 
 ## OAuth Management
 
-Integrations replace the legacy `oauth` module with better organization:
+Read OAuth credentials from the integration. The old `oauth` module has been removed.
 
 ```python
-# Old approach (deprecated)
-# from bifrost import oauth
-# conn = await oauth.get("Microsoft_Graph")
-
-# New approach
 from bifrost import integrations
 
 integration = await integrations.get("Microsoft_Graph")
@@ -68,7 +63,7 @@ if integration and integration.oauth:
 ```
 
 <Aside type="note">
-OAuth tokens are automatically refreshed by Bifrost. You always get valid credentials.
+OAuth tokens are refreshed automatically by Bifrost. If a provider rejects a token before its stated expiry, use `await integration.oauth.refresh()` to fetch a fresh one.
 </Aside>
 
 ## Entity Mapping

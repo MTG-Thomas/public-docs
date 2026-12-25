@@ -80,7 +80,7 @@ When a workflow calls `config.get()` for an organization, the server checks that
                     use global value      3. None / default
 ```
 
-Lookup rules depend on the operation. For example, `tables.list()` can include both organization and global tables. Check the table’s `organization_id` and use its UUID when you need to address a specific table. Access to a shared default does not by itself authorize changes to that resource.
+Lookup rules depend on the operation. For example, `tables.list()` can include both organization and global tables. Check the table’s `organization_id` and use its UUID when you need to address a specific table. A UUID lookup must match the call’s scope, so pass `scope="global"` to address a global table from an organization-scoped workflow. Access to a shared default does not by itself authorize changes to that resource.
 
 ## The `scope` Parameter
 

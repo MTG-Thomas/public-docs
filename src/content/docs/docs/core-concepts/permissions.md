@@ -47,10 +47,11 @@ changes who performs the action and receives its attribution; the original run
 user's current roles and organization reach still decide whether it is allowed.
 An acting identity cannot enlarge that reach.
 
-Unattended workflows, agents, and services need a selected identity. Manage
-reusable custom identities under **Users → Identities**, then select the appropriate
-identity for the automation. A person's platform-admin status is not a substitute
-for the run's permission checks.
+A workflow that runs unattended uses the identity selected for it under **Runs
+Unattended As** in its **Access** panel, or the default identity for its scope when
+none is selected. Manage reusable custom identities under **Users → Identities**,
+then select the appropriate identity for the workflow. A person's platform-admin
+status is not a substitute for the run's permission checks.
 
 ## Workflow Access Modes
 
@@ -66,7 +67,9 @@ convert existing workflows to Declared Permissions.
 
 Table and file policies still apply in either mode. Role conditions use the
 original run user's own membership. Agents and inline scripts add no workflow
-permissions. Solution outbound-access settings separately control network access.
+permissions. A Solution's outbound-access setting separately controls shared
+module imports and read fallback to loose org or global workflows, tables, and
+files.
 
 ![Workflow access settings](../../../../assets/public-docs/permissions/workflow-picker.png)
 

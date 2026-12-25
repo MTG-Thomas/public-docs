@@ -57,15 +57,15 @@ A Solution moves between environments three ways, depending on where the package
 
 ![The install source picker — install from a zip or a GitHub repo](../../../../assets/public-docs/solutions/source-picker.png)
 
-**Deploy from a workspace.** An author ships their own source. `bifrost solution create` writes the descriptor, creates an empty remote install, and binds the workspace in `.env`; `bifrost solution bind --solution <id-or-unique-slug>` attaches a cloned workspace to an existing install. From that bound workspace, `bifrost solution deploy` (alias: `bifrost deploy`) bundles the Python source, workflow manifest, apps, forms, agents, tables, and config declarations, then POSTs them to the install. Deploy is non-interactive and always applies the full bundle, so the whole create → deploy → run loop runs headless.
+**Deploy from a workspace.** An author ships their own source. `bifrost solution create` writes the descriptor and creates an empty remote install; `bifrost solution bind --solution <id-or-unique-slug>` attaches a cloned workspace to an existing install and records the binding in `.env`. From that workspace, `bifrost solution deploy` (alias: `bifrost deploy`) bundles the Python source, workflow manifest, apps, forms, agents, tables, and config declarations, then POSTs them to the install. Deploy is non-interactive and always applies the full bundle, so the whole create → deploy → run loop runs headless.
 
-**Local dev with `start`.** While building, `bifrost solution start` runs the app's Vite dev server and your local workflow functions behind a single origin (Firebase/SWA style). The app's first-run button works against locally-resolved functions with no deploy at all, and nothing ships to the server until you choose to deploy. It requires the workspace's `.env` binding so local runs read the install's own data plane (tables, configs) rather than the shared `_repo/` cascade.
+**Local dev with `start`.** While building, `bifrost solution start` runs the app's Vite dev server and your local workflow functions behind a single origin (Firebase/SWA style). The app's first-run button works against locally-resolved functions with no deploy at all, and nothing ships to the server until you choose to deploy. It resolves the workspace's install from the `.env` binding, `--solution`, or the descriptor slug (when exactly one install carries that slug), so local runs read the install's own data plane (tables, configs) rather than the shared `_repo/` cascade.
 
 ## Scope: org or global
 
 A Solution install is either scoped to one org or installed globally — and that scope is *not* a property of the definition. The `bifrost.solution.yaml` descriptor carries no scope. Install kind is the operator's deploy-time choice, set through the unified `--org` / `--global` standard, and the server derives scope from the install's `organization_id`: a concrete org id means an org-scoped install, `NULL` means global.
 
-This keeps the package portable. The same source deploys org-scoped for one customer and globally for a shared library, with no per-environment edits to the descriptor. (Scope is independent of `global_repo_access`, a separate descriptor flag that controls whether the Solution's code may import shared modules from `_repo/` at runtime.)
+This keeps the package portable. The same source deploys org-scoped for one customer and globally for a shared library, with no per-environment edits to the descriptor. (Scope is independent of `allow_outbound_access`, a separate descriptor flag that controls whether the Solution's code may import shared modules from `_repo/` at runtime.)
 
 ## Connection references and setup
 
@@ -85,7 +85,7 @@ Roles a Solution's entities bind to are auto-created on install or deploy if the
 slug: hr-portal            # definition identity — the dividing line between instance and fork
 name: HR Portal            # display name
 version: 1.2.0             # bundle version recorded on the install at deploy time
-global_repo_access: false  # may the code import shared _repo/ modules at runtime?
+allow_outbound_access: false  # may the code import shared _repo/ modules at runtime?
 # git source (optional — for repo-installed / auto-pulled installs):
 git_connected: false
 git_repo_url: null
@@ -104,9 +104,9 @@ The declared `version` is recorded on the install at deploy time. Bifrost compar
 
 ## Exporting an install
 
-An install can be exported back to a redistributable package with `bifrost solution export`. Two modes exist. **Shareable** (the default) rebuilds the workspace bundle live from the entities the install currently owns — code and schema, no secret values — and is directly re-installable. **Full** additionally carries an encrypted backup of the install's config values (and optionally table data) using Fernet encryption protected by a password; installing a full-backup zip requires that password to decrypt the secrets blob.
+An install can be exported back to a redistributable package with `bifrost solution export`. Two modes exist. **Shareable** (the default) carries the install's workspace bundle — code and schema, no secret values — and is directly re-installable. **Full** additionally carries an encrypted backup of the install's config values (and optionally table data) using Fernet encryption protected by a password; installing a full-backup zip requires that password to decrypt the secrets blob.
 
-Because shareable export rebuilds *live* from current ownership, it always reflects the install's present state rather than the last deploy — which is also how `bifrost solution pull` materializes captured entities back into a source workspace.
+An install with a stored deploy-time source exports that stored source with its current README; an install without one is packaged live from the entities it currently owns. `bifrost solution pull-manifests` fetches a shareable export and writes its `.bifrost/*.yaml` manifests back into the source workspace.
 
 ## Where to go next
 

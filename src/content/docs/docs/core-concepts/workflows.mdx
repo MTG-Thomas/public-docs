@@ -88,7 +88,7 @@ async def create_user(email: str, department: str):
 
 ### Execution Context
 
-Every workflow receives `ExecutionContext`:
+A workflow gets the `ExecutionContext` by naming its first parameter `context` (or annotating that parameter with `ExecutionContext`); `from bifrost import context` exposes the same context without a parameter. It provides:
 
 -   Current user info
 -   Organization context
@@ -106,7 +106,7 @@ The decorator itself only carries the metadata needed for discovery. Runtime beh
 
 ## Workflow Categories
 
-Organize workflows by purpose, defined completely by the developer.
+Organize workflows by purpose. The `category` argument of the `@workflow` decorator sets the category (default `General`), and the category can also be changed later in the workflow's **Edit Workflow Settings** dialog in the UI.
 
 ## Multi-Tenancy
 
@@ -116,14 +116,13 @@ Workflows are organization-aware:
 -   Use organization-scoped secrets and config
 
 ```python
+from bifrost import tables, workflow
+
 @workflow(name="get_org_data")
 async def get_org_data(context):
-    # Automatically scoped to current org
-    data = await db.query(
-        "SELECT * FROM data WHERE org_id = ?",
-        context.org_id
-    )
-    return {"data": data}
+    # Query the current organization's scope
+    data = await tables.query("data", scope=context.org_id)
+    return {"data": [document.data for document in data.documents]}
 ```
 
 ## Workflow vs Form
@@ -147,7 +146,7 @@ Workflows are stateless but:
 -   Log progress with Python logging
 -   Return results
 -   Use external storage for state
--   Capture runtime varialbes for troubleshooting purposes
+-   Capture runtime variables for troubleshooting purposes
 
 ```python
 import logging
@@ -169,7 +168,7 @@ Logs appear in execution detail view.
 
 ## Error Handling
 
-Workflows return error states (don't raise exceptions):
+An unhandled exception marks the execution as **Failed**. Return a dictionary with `"success": False` to report a handled failure as **CompletedWithErrors**. Use a message that is safe for anyone with access to the run result.
 
 ```python
 @workflow(name="example")
@@ -177,8 +176,8 @@ async def example(context, param: str):
     try:
         result = await do_work(param)
         return {"success": True, "result": result}
-    except Exception as e:
-        return {"success": False, "error": str(e)}
+    except Exception:
+        return {"success": False, "error": "Could not complete the requested operation."}
 ```
 
 This allows:
@@ -189,18 +188,20 @@ This allows:
 
 ## Security
 
-Workflows inherit user permissions:
+Workflows run with the executing user's permissions and organization reach:
 
--   Run as executing user
--   Access org-scoped resources only
+-   Runs use the executing user's roles and organization reach; for unattended runs that user is the workflow's run identity (or the organization's default identity when none is set)
+-   The workflow's own permissions are added to the run user's roles: **Full Access** (the platform default) adds every permission, including Secrets, within that reach, and **Declared Permissions** adds only the workflow's configured permissions
 -   Permission checks can be done via the context
 
 ```python
+from bifrost import UserError, workflow
+
 @workflow(name="admin_task")
-async def admin_task():
+async def admin_task(context):
     # Check permissions in the workflow
     if not context.is_platform_admin:
-        return {"error": "Admin privileges required"}
+        raise UserError("Admin privileges required.")
     # Perform admin operation
     pass
 ```

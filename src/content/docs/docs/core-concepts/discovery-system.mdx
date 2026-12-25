@@ -24,8 +24,8 @@ Registration only needs to happen once per function. After that, saving changes 
 
 The built-in Code Editor uses **CodeLens** — inline annotations that appear directly above each decorated function. When you open a Python file containing `@workflow`, `@tool`, or `@data_provider` decorators, the editor automatically detects them and shows a clickable CodeLens above each one:
 
-- **Unregistered functions** show a **Register workflow** (or **Register tool** / **Register data provider**) action. Click it to open a dialog where you select the target organization (or register globally), then confirm.
-- **Registered functions** show a **Registered** badge with scope information (e.g. "Org-scoped" or "Global").
+- **Unregistered functions** show a **Register workflow** (or **Register tool** / **Register data_provider** / **Register service**) action. Click it to open a dialog where you select the target organization (or register globally), then confirm.
+- **Registered functions** show a **Registered** badge with the decorator type and scope information (e.g. "Registered workflow (Org-scoped)" or "Registered workflow (Global)").
 
 After registering, the CodeLens updates immediately to reflect the new status — no page refresh needed.
 
@@ -42,7 +42,7 @@ POST /api/workflows/register
 Content-Type: application/json
 
 {
-    "file_path": "create_user.py",
+    "path": "create_user.py",
     "function_name": "create_user"
 }
 ```
@@ -72,7 +72,7 @@ If registration returns an asynchronous receipt, check `bifrost_get_execution` w
 
 The platform provides a preflight check that scans your workspace for decorated functions that haven't been registered yet. This helps catch functions you may have forgotten to register.
 
-Access it via `POST /api/maintenance/preflight` or through the Code Editor's diagnostics.
+Access it via `POST /api/maintenance/preflight` or check the Code Editor's terminal, where the Source Control panel logs any preflight issues it finds.
 
 ## Writing Discoverable Code
 
@@ -118,13 +118,13 @@ Your files must follow these rules:
 
 1. **Use the `.py` extension** — Only Python files are scanned
 2. **Don't start filenames with `_`** — Files like `_helpers.py` are skipped
-3. **Use the `@workflow` or `@data_provider` decorator** — Undecorated functions won't be recognized
+3. **Use the `@workflow`, `@tool`, `@data_provider`, or `@service` decorator** — Undecorated functions won't be recognized
 4. **Import from `bifrost`** — Use `from bifrost import workflow`
 5. **Register the function** — Writing the file is not enough; you must register it
 
 ## Workspace Storage
 
-Workspace files are stored in S3-compatible storage (MinIO locally, AWS S3 in production):
+Workspace files are stored in S3-compatible storage (SeaweedFS in the default Docker Compose setup, or your own S3-compatible service):
 
 - **Object storage** is the source of truth for every workspace file
 - **Python modules** are cached in Redis as they are saved, so every worker runs the latest code
@@ -152,4 +152,4 @@ This architecture allows you to scale workers independently without shared files
         pass
     ```
 
-2. **Make sure types are valid** — Use `str`, `int`, `float`, `bool`, `list`, or `dict`
+2. **Make sure types are valid** — Use `str`, `int`, `float`, `bool`, `list`, or `dict` (a `dict` annotation is stored as the `json` parameter type)
