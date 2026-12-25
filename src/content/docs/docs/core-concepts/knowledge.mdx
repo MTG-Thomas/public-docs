@@ -11,9 +11,9 @@ Knowledge bases are collections of documents that Bifrost chunks, embeds, and in
 
 Documents are grouped into **namespaces** — named buckets like `support-playbooks` or `product-docs` that an agent or workflow targets when it searches. A query against one namespace never bleeds into another, so you can keep unrelated corpora isolated.
 
-Each document also carries a **scope**. A *global* document is visible to every organization; an org-scoped document is visible only to that organization (and overrides a global document with the same key). This mirrors the cascade Bifrost uses everywhere else: org-specific content layers on top of shared defaults without duplicating it.
+Each document also carries a **scope**. A *global* document is visible to every organization; an org-scoped document is visible only to that organization. By default, an organization's searches also match global documents, so an org-scoped document and a global document with the same key both stay searchable — neither replaces the other.
 
-You manage knowledge through the platform UI and the SDK. Sources can be uploaded files, scraped pages, or programmatic ingestion from a workflow.
+You manage knowledge through the platform UI and the SDK. In the platform UI you create, edit, import, and delete Markdown documents, attach images, and change a document's scope. Workflows can also ingest documents programmatically through the SDK.
 
 ## Where to learn more
 

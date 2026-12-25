@@ -24,11 +24,11 @@ Home is the launcher for the apps, forms, and chat agents each signed-in user ca
 
 ![Home workspace](../../../../assets/public-docs/core-concepts/home.png)
 
-Platform administrators can open **Dashboard** from Home to inspect operational metrics.
+Users with the `metrics.read` permission can open **Dashboard** from Home to inspect operational metrics; the built-in User role grants it.
 
 ## Dashboard
 
-The Dashboard provides a high-level overview of the platform, including workflow counts, form statistics, execution metrics, and recent failures. It is available to platform administrators at `/dashboard`.
+The Dashboard provides a high-level overview of the platform, including workflow, form, agent, and app counts, execution metrics such as success rate and executions over time, and the time and value saved in the last 24 hours. It is available at `/dashboard` to anyone with the `metrics.read` permission.
 
 ![Dashboard](../../../../assets/public-docs/core-concepts/dashboard.png)
 
@@ -99,8 +99,8 @@ The Dashboard provides a high-level overview of the platform, including workflow
          ┌───────┴───────┐
          ▼               ▼
     ┌─────────┐     ┌────────┐
-    │ Workers │     │ MinIO  │
-    │ (jobs)  │     │  (S3)  │
+    │ Workers │     │ Object │
+    │ (jobs)  │     │ store  │
     └─────────┘     └────────┘
          │               │
          └───────┬───────┘
@@ -114,7 +114,7 @@ The Dashboard provides a high-level overview of the platform, including workflow
 | -------------- | --------------------------------------------------------------------------------------- |
 | **API**        | HTTP endpoints, authentication, schedules and triggers; on Kubernetes, starts worker Jobs |
 | **Worker**     | Runs every kind of work: workflows, agent runs, and platform jobs (scalable)             |
-| **MinIO/S3**   | Object storage for workspace files                                                      |
+| **Object storage** | S3-compatible storage for workspace files (SeaweedFS in Docker Compose)             |
 | **PostgreSQL** | Primary database for all data, and the queue workers claim work from                    |
 | **Redis**      | Sessions, cache, workflow code cache, sync execution results                            |
 

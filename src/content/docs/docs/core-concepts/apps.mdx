@@ -106,10 +106,10 @@ Run workflows by portable `path::function` ref (or UUID — bare names aren't un
 ```tsx
 import { useWorkflowQuery, useWorkflowMutation } from "bifrost";
 
-const { data, isLoading, refetch } = useWorkflowQuery("functions/list_clients.py::main");
+const { data, loading, refresh } = useWorkflowQuery("functions/list_clients.py::main");
 
-const { execute, isLoading: saving } = useWorkflowMutation("functions/save.py::main");
-await execute({ customer_id: "123" });
+const { mutate, loading: saving } = useWorkflowMutation("functions/save.py::main");
+await mutate({ customer_id: "123" });
 ```
 
 ## V1 legacy inline Apps
