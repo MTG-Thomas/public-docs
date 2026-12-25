@@ -159,10 +159,9 @@ Build keys from immutable UUIDs. Keep the component UUIDs on each grant row too:
 
 Claims do not cascade the way tables and configs do:
 
-- A claim with an **organization** set resolves only for policies on tables in that same organization. A claim defined in one org is never visible to another org.
-- A claim with **no organization (Global)** comes only from a globally installed Solution. It resolves only for global tables (tables that themselves have no organization); it is not visible to org-scoped tables, and there is no org-over-global override.
+Claim lookup starts with the table's organization. An organization-scoped table looks up claims in that organization. A global table looks up claims with no organization. Only globally installed Solutions define global claims.
 
-A `{claims: name}` reference in a policy resolves against the claim defined for the table's organization, so the same policy can mean different things per org without branching.
+Within that scope, a loose table can use only loose claims. A Solution-managed table looks first for the claim in its own install, then for a loose claim with the same name. This keeps claims from one Solution install out of other installs' policies.
 
 ### Solution-managed claims
 

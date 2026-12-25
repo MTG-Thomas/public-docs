@@ -168,7 +168,7 @@ Logs appear in execution detail view.
 
 ## Error Handling
 
-Unhandled exceptions are caught by the execution engine and mark the execution as Failed. To report partial failure without failing the run, return an error state instead:
+An unhandled exception marks the execution as **Failed**. Return a dictionary with `"success": False` to report a handled failure as **CompletedWithErrors**. Use a message that is safe for anyone with access to the run result.
 
 ```python
 @workflow(name="example")
@@ -176,8 +176,8 @@ async def example(context, param: str):
     try:
         result = await do_work(param)
         return {"success": True, "result": result}
-    except Exception as e:
-        return {"success": False, "error": str(e)}
+    except Exception:
+        return {"success": False, "error": "Could not complete the requested operation."}
 ```
 
 This allows:
@@ -195,11 +195,13 @@ Workflows run with the executing user's permissions and organization reach:
 -   Permission checks can be done via the context
 
 ```python
+from bifrost import UserError, workflow
+
 @workflow(name="admin_task")
 async def admin_task(context):
     # Check permissions in the workflow
     if not context.is_platform_admin:
-        return {"error": "Admin privileges required"}
+        raise UserError("Admin privileges required.")
     # Perform admin operation
     pass
 ```

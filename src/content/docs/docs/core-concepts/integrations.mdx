@@ -12,7 +12,7 @@ Integrations are the bridge between Bifrost and external APIs. They combine OAut
 
 **Configs are for arbitrary org-scoped or global key-value pairs that don't represent a connection** — feature flags, default labels, retry counts, anything that isn't an outgoing connection identity.
 
-**Per-org override pattern:** run the form in the target organization — pick it in the form's **Run in Organization** selector for a global form (an org-scoped form always runs in its own organization). The form's selected org becomes the workflow's org context, and `integrations.get()` then returns that org's mapping and entity_id automatically. This is the canonical way to scope an integration call to an arbitrary org from a form.
+**Per-org override pattern:** run a global form in the target organization using **Run in Organization**. You need permission to discover organizations, read the form, and execute workflows in the target organization. An org-scoped form runs in its own organization. The run's organization determines which organization mapping and `entity_id` `integrations.get()` resolves.
 </Aside>
 
 ## What Are Integrations?
@@ -63,7 +63,7 @@ if integration and integration.oauth:
 ```
 
 <Aside type="note">
-OAuth tokens are refreshed automatically by Bifrost. If a provider rejects a token before its stated expiry, call `integration.oauth.refresh()` to fetch a fresh one.
+OAuth tokens are refreshed automatically by Bifrost. If a provider rejects a token before its stated expiry, use `await integration.oauth.refresh()` to fetch a fresh one.
 </Aside>
 
 ## Entity Mapping

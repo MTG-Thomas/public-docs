@@ -15,13 +15,7 @@ Scope is a cross-cutting property. A new customer needs a handful of forms, an a
 
 ## Assigning scope and access
 
-Select entities in the list, then use the assignment panel:
-
--   **Organization** — choose **Set scope** and pick an organization, or **Global**. This sets their `organization_id`, moving them between a customer's private scope and the shared global scope.
--   **Access level** — choose **No change**, **Everyone except external users** (authenticated), **Everyone**, or **Role-based**.
--   **Roles** — choose **No change**, **Add role** (preserves existing roles), or **Clear roles** (removes all assigned roles). Role changes use Role-based access unless you choose another access level.
-
-Review the current and new settings for each selected entity before applying. Solution-managed entities are excluded from selection and changes.
+Scope determines where an entity is available. Its access level and roles determine who can use it. The assignment panel previews changes to any of these settings across the selected entities. Role changes default to **Role-based** access. A Solution manages its entities' assignments through its own lifecycle, so those entities are excluded from bulk changes.
 
 <Aside type="note">
 	Setting the scope to **Global** clears `organization_id`, making the entity a shared default visible to every organization. See [Scopes](/docs/core-concepts/scopes/) for how the cascade resolves global versus organization-scoped resources at execution time.
@@ -48,4 +42,4 @@ Selecting entities also enables bulk delete. Forms, agents, and apps are removed
 
 ## Who can use it
 
-Entity Management requires `workflows.read`, `forms.readbasic`, `agents.readbasic`, `apps.readbasic`, and `organizations.read`, plus `roles.read` at global scope. It is not limited to a single platform-admin role; access depends on those permissions.
+Opening Entity Management requires `workflows.read`, `forms.readbasic`, `agents.readbasic`, `apps.readbasic`, and `organizations.read`, plus `roles.read` at global scope. Applying changes or deleting resources also requires authorization for the relevant write operation on each affected entity. A change can succeed for some entities and fail for others. See [Permissions & Roles](/docs/core-concepts/permissions/) for how permissions apply across organizations.
