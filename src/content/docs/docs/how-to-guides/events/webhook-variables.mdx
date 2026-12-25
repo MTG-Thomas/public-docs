@@ -13,8 +13,8 @@ Webhook event sources support HMAC signature verification to ensure incoming req
 
 | Field | Description | Example |
 |-------|-------------|---------|
-| **Webhook Secret** | Shared secret for HMAC signature verification | `whsec_abc123...` |
-| **Signature Header** | HTTP header containing the HMAC signature | `X-Hub-Signature-256` |
+| **Webhook Secret** | Shared secret for HMAC signature verification | A generated signing secret (no fixed prefix) |
+| **Signature Header** | HTTP header containing the HMAC signature (default: `X-Signature-256`) | `X-Hub-Signature-256` |
 | **Signature Prefix** | Prefix before the signature value | `sha256=` |
 | **Event Type Header** | Header containing the event type (optional) | `X-Event-Type` |
 | **Event Type Field** | JSON body field containing the event type (optional) | `event` or `type` |
@@ -30,7 +30,7 @@ Each configuration field has an info tooltip (ⓘ) in the UI explaining its purp
 Event subscriptions can target agents in addition to workflows. When an event is received, it can trigger an autonomous agent run:
 
 1. Go to your event source and click **Add Subscription**
-2. Set **Type** to **Agent**
+2. Set **Target Type** to **Agent**
 3. Select the target agent
 4. The event payload becomes the agent's input (available as `_event` in the agent's context)
 
@@ -45,7 +45,7 @@ When configuring event subscriptions, use these template expressions in input ma
 | `{{ payload }}` | Full event body (parsed JSON) | `{{ payload }}` |
 | `{{ payload.field }}` | Nested field from event body | `{{ payload.ticket.id }}` |
 | `{{ headers.X-Something }}` | Request header value | `{{ headers.Content-Type }}` |
-| `{{ scheduled_time }}` | Trigger time (schedule events) | `{{ scheduled_time }}` |
+| `{{ scheduled_time }}` | ISO timestamp of when the event was received | `{{ scheduled_time }}` |
 | `{{ cron_expression }}` | Cron expression (schedule events) | `{{ cron_expression }}` |
 
 These are resolved at dispatch time and passed as workflow input parameters.
@@ -57,20 +57,21 @@ In addition to mapped input parameters, every event-triggered execution receives
 | Field | Type | Description |
 |-------|------|-------------|
 | `id` | `str` | Unique event ID (UUID) |
-| `type` | `str` | Event type string (e.g. `webhook`, `schedule`) |
-| `body` | `any` | Complete raw request body (dict, list, or string) |
-| `headers` | `dict \| null` | HTTP request headers (null for schedule events) |
+| `type` | `str \| null` | Event type string (e.g. `schedule.fired`; generic webhooks default to the string `"None"` when no event type is configured or found) |
+| `body` | `any` | Parsed event payload (dict, list, or string) |
+| `raw_body_base64` | `str \| null` | Base64-encoded original request bytes, when available |
+| `headers` | `dict \| null` | HTTP request headers retained by the webhook adapter (null for schedule events) |
 | `received_at` | `str \| null` | ISO 8601 timestamp when the event was received |
 | `source_ip` | `str \| null` | IP address of the sender (null for schedule events) |
 
 <Aside type="tip">
-The `_event.body` always contains the complete raw payload, even if you only mapped specific fields as input parameters. This is useful when you need to inspect the full request.
+The `_event.body` always contains the parsed payload, even if you only mapped specific fields as input parameters. Use `_event.raw_body_base64` when you need the original request bytes.
 </Aside>
 
 ## Accessing Event Data in Workflows
 
 ```python
-from bifrost import context
+from bifrost import context, workflow
 
 @workflow()
 async def handle_webhook():
@@ -81,7 +82,7 @@ async def handle_webhook():
     event = context.parameters.get("_event", {})
     event_id = event.get("id")
     event_type = event.get("type")
-    raw_body = event.get("body")
+    payload = event.get("body")
     headers = event.get("headers", {})
     received_at = event.get("received_at")
     source_ip = event.get("source_ip")
@@ -97,15 +98,17 @@ async def handle_webhook():
 ## Example: Logging Webhook Details
 
 ```python
-from bifrost import context, logger
+import logging
+
+from bifrost import context, workflow
+
+logger = logging.getLogger(__name__)
 
 @workflow()
 async def audit_webhook():
     event = context.parameters["_event"]
 
-    logger.info(f"Received {event['type']} event from {event['source_ip']}")
-    logger.info(f"Headers: {event['headers']}")
-    logger.info(f"Body: {event['body']}")
+    logger.info("Received %s event %s", event["type"], event["id"])
 
     return {"event_id": event["id"], "received_at": event["received_at"]}
 ```
