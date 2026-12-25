@@ -11,22 +11,22 @@ An **event source** is a typed entry point for inbound triggers. Webhooks, sched
 
 <Steps>
 
-1. Go to **Event Sources** in the sidebar and click **Add Event Source**.
+1. Go to **Events** in the sidebar and click **Create event source**.
 
    ![Event Sources List](../../../../../assets/public-docs/events/sources-list.png)
 
-2. Pick a source type, name the source, and save. Webhook sources get a unique callback URL, schedules need a cron expression, and topics need a curated event type.
+2. Pick a source type, name the source, and save. Webhook sources need a webhook adapter and get a unique callback URL, schedules need a cron expression, and topics can use a suggested topic or a custom topic.
 
    ![Add Event Source Dialog](../../../../../assets/public-docs/events/add-source-dialog.png)
 
-3. Open the source to view its callback URL, recent deliveries, and source-specific settings. Each field has an info tooltip (ⓘ) that explains what it does.
+3. Open the source to view its events, subscriptions, and source-specific settings. Webhook sources also show a callback URL.
 
    ![Event Source Detail](../../../../../assets/public-docs/events/source-detail.png)
 
 </Steps>
 
 <Aside type="tip">
-For webhook sources, copy the URL from the detail page and register it with the upstream system before sending a test event. Bifrost stores every delivery so you can replay or inspect them later.
+For webhook sources, copy the URL from the detail page and register it with the upstream system before sending a test event. Bifrost stores incoming events so you can inspect them later.
 </Aside>
 
 <Aside type="note">

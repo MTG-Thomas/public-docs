@@ -30,15 +30,15 @@ def my_workflow(name: str):  # Should be async def
     pass
 ```
 
-### Check 2: Filename Rules
+### Check 2: Function Registered
 
-```
-✅ my_workflow.py              (discovered)
-✅ user_onboarding.py          (discovered)
+Saving a `.py` file does not add it to the platform, and a leading underscore in the filename makes no difference. Each decorated function must be registered once from the Code Editor's CodeLens, the CLI, or `POST /api/workflows/register`:
 
-❌ _my_workflow.py             (ignored, starts with _)
-❌ my_workflow (no .py)        (ignored)
+```bash
+bifrost workflows register --path workflows/my_workflow.py --function-name my_workflow
 ```
+
+Only `.py` paths can be registered.
 
 ### Check 3: Check API Logs
 
@@ -64,7 +64,7 @@ Common errors and fixes:
 ❌ "ImportError: cannot import name..."
    Fix: Check your imports are correct
 
-❌ "asyncio.TimeoutError"
+❌ "Execution timed out after <timeout>s" (TimeoutError)
    Fix: Increase the workflow timeout in the workflow settings or API
 ```
 
@@ -89,7 +89,7 @@ async def my_workflow(email: str):
 
 ## Timeout Issues
 
-**Symptom**: "Execution timeout" or "asyncio.TimeoutError"
+**Symptom**: "Execution timed out after ...s" or a `TimeoutError`
 
 ### Increase Timeout
 
@@ -142,7 +142,7 @@ async def get_departments():
 
 ### Check for Exceptions
 
-Data providers that throw exceptions will return empty results. Add logging:
+A data provider that raises an exception fails the field's options request, so the form shows an error under that field instead of choices. Add logging:
 
 ```python
 @data_provider(name="get_users", description="List users")
@@ -163,12 +163,14 @@ async def get_users():
 docker compose ps
 ```
 
-All services should show "Up" status.
+Every long-running service should show `Up`. The `init` container is one-shot: it runs migrations and exits with code 0, which is expected.
 
 ### Check API Health
 
+The API's health endpoint is `/health` on port 8000, which is not published to the host in the default stack. Query it inside the `api` container:
+
 ```bash
-curl http://localhost:3000/api/health
+docker compose exec api curl -f http://localhost:8000/health
 ```
 
 ### View Logs
@@ -190,7 +192,7 @@ Check if ports are in use:
 lsof -i :3000   # Client
 lsof -i :5432   # PostgreSQL
 lsof -i :6379   # Redis
-lsof -i :9000   # MinIO
+lsof -i :8333   # SeaweedFS
 ```
 
 ## Fresh Start
@@ -207,5 +209,5 @@ This will delete all data and start with a clean database.
 ## Getting Help
 
 - **GitHub Issues**: [github.com/gobifrost/bifrost/issues](https://github.com/gobifrost/bifrost/issues)
-- **Execution Logs**: Workflows page → Execution History → Click execution
+- **Execution Logs**: **History** page (Workspace → History) → click an execution
 - **Add Logging**: Use Python's `logging` module throughout your workflows

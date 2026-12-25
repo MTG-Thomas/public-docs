@@ -5,9 +5,9 @@ description: Configure Microsoft Graph and Teams event sources.
 
 import { Aside } from "@astrojs/starlight/components";
 
-Microsoft event sources are org-scoped webhook adapters. Use one when the event
+Microsoft event sources are webhook adapters. Use one when the event
 starts in Microsoft 365 and you want Bifrost to normalize it into the event
-system.
+system. Microsoft Graph sources are org-scoped; Teams sources can be global or org-scoped.
 
 ![Microsoft Graph and Teams sources in the Event Sources list](../../../../../assets/public-docs/events/microsoft-event-sources.png)
 
@@ -28,7 +28,7 @@ mail, calendar, contacts, and other Graph resources.
 
 <Aside type="tip">
 Use subscriptions with an event-type filter when you only want one Graph
-notification type, such as `created` or `deleted`.
+notification type. Emitted event types use the form `graph.<resource>.<changeType>`, such as `graph.messages.created` or `graph.messages.deleted`.
 </Aside>
 
 ## Microsoft Teams
@@ -42,11 +42,11 @@ Use the `microsoft_bot_framework` adapter for Teams bot activity events.
 - The request must come from the `msteams` channel and use the expected
   service URL and issuer.
 - Normalized events carry `tenant_id`, `team_id`, `conversation_id`, `sender`,
-  and the raw activity under `_event`.
+  and the raw activity under `activity`.
 - The emitted event type is `microsoft_teams.<activity_type>`.
 
 <Aside type="note">
-Teams sources are still org-scoped. Use payload filters on subscriptions if you
+Teams sources can be global or org-scoped. Use payload filters on subscriptions if you
 need to route different Teams activities to different handlers.
 </Aside>
 

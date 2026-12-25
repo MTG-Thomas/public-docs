@@ -32,7 +32,7 @@ Standard 5-field cron format: `minute hour day month weekday`
 | Hour | 0-23 | Hour of the day in the source's configured timezone |
 | Day | 1-31 | Day of the month |
 | Month | 1-12 | Month of the year |
-| Weekday | 0-6 | Day of week (0=Sunday) |
+| Weekday | 0-7 | Day of week (0 and 7=Sunday) |
 
 ## Common Patterns
 
@@ -76,11 +76,11 @@ async def send_daily_summary():
 
 1. **Source**: A schedule event source stores the cron expression, timezone, organization scope, and overlap policy.
 2. **Subscription**: A subscription binds the source to the workflow you want to run.
-3. **Execution**: At the scheduled time, the source emits an event and the subscription queues the workflow in the source's organization scope.
+3. **Execution**: At the scheduled time, the source emits an event and the subscription queues the workflow. The run uses the subscribed workflow's organization scope.
 4. **Logging**: Results are stored in execution history.
 
 <Aside type="note">
-An organization-scoped schedule runs its subscriptions in that organization. A schedule source explicitly created with no organization is global.
+A schedule source may be organization-scoped or global (created with no organization). The execution's organization follows the subscribed workflow, not the schedule source.
 </Aside>
 
 ## Execution Context
@@ -92,8 +92,8 @@ from bifrost import workflow, context
 
 @workflow
 async def scheduled_task():
-    # context.org_id follows the schedule source's organization scope.
-    # It is None only for an explicitly global source.
+    # context.org_id follows the subscribed workflow's organization scope.
+    # It is None when the workflow is global.
     return {"organization_id": context.org_id}
 ```
 
@@ -107,7 +107,7 @@ async def scheduled_task():
 
 Disable the schedule event source or remove the subscription:
 
-Pause the event source or delete the subscription in the UI/API.
+Disable the schedule (set it to disabled) or delete the subscription in the UI/API.
 
 ## Tips
 

@@ -83,7 +83,7 @@ async def create_ticket(
     ...
 
 # Avoid - complex nested structures
-@workflow(is_tool=True, ...)
+@workflow(is_tool=True)
 async def create_ticket(ticket_data: dict):  # AI can't know the structure
     ...
 ```

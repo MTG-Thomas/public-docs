@@ -24,7 +24,7 @@ Configure these on the workflow record after registration:
 
 - Enable HTTP endpoint exposure
 - Choose the allowed methods
-- Create a workflow-specific or global workflow key
+- Create the workflow's single workflow-specific key (there are no global keys)
 
 ## URL Pattern
 
@@ -92,7 +92,7 @@ async def json_response():
     }
 ```
 
-The endpoint returns an execution response containing the workflow result. Workflow return values do not directly set the endpoint's HTTP status code.
+In sync mode, the endpoint returns an execution response containing the workflow result. In async mode, it returns an execution response with status `Pending` and no result. Workflow return values do not directly set the endpoint's HTTP status code.
 
 ## Execution Mode
 
