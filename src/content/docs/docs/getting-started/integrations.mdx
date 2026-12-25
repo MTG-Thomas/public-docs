@@ -62,7 +62,7 @@ An integration with Microsoft Graph that reads user information using OAuth.
 
 <Steps>
 
-1. Click **Integrations** in the sidebar
+1. Open **Data > Integrations** in the sidebar
 
 1. Click the **+** button
 
@@ -156,7 +156,9 @@ An integration with Microsoft Graph that reads user information using OAuth.
 
 2. Use `CTRL/CMD + S` to save.
 
-3. On the Workflows screen, click **Execute Workflow** on your `list_users` workflow.
+3. Click **Register workflow** above `list_users`, choose an organization or **Global**, and confirm.
+
+4. On the **Workflows** page, open `list_users` and click **Execute Workflow**.
 
 </Steps>
 
@@ -166,10 +168,10 @@ Bifrost automatically refreshes expired tokens when your connection has a refres
 
 The integrations list summarizes the default connection and organization overrides:
 
--   **Connected** — every connection is healthy
--   **Degraded** — some connections are healthy and some have failed
--   **Failed** — every connection has failed
--   **None** — no OAuth connection exists yet
+-   **Connected** — at least one connection is connected and none have failed
+-   **Degraded** — at least one connection is connected and at least one has failed
+-   **Failed** — at least one connection has failed and none are connected
+-   **None** — no connection is connected or failed
 
 Click a status to see how many connections are connected, failed, or in another state.
 

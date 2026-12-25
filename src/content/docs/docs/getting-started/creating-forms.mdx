@@ -22,7 +22,7 @@ A form that collects user information and executes a workflow to create the user
 
 1. Navigate to **Forms** → Click **+** button
 
-2. The **New Form** modal collects everything needed to scaffold the form: Organization, Form Name, Linked Workflow, Description, Access Level, Assigned Roles, and an optional Launch Workflow.
+2. The **Form Information** dialog collects everything needed to scaffold the form: Organization, Form Name, Linked Workflow, Description, Access Level, Assigned Roles, and an optional Launch Workflow.
 
     ![alt text](../../../../assets/public-docs/creating-forms/image.png)
 
@@ -94,10 +94,12 @@ Show/hide fields conditionally:
 
 ```javascript
 // Show "Manager Email" only if "Is Manager" is checked
-context.field.is_manager === true;
+context.field.is_manager === true
+```
 
+```javascript
 // Show "Department" only if "Employee Type" is "full-time"
-context.field.employee_type === "full-time";
+context.field.employee_type === "full-time"
 ```
 
 ## Use Data Providers

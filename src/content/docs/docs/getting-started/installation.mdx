@@ -155,8 +155,8 @@ Check service health:
 # View all container status
 docker compose ps
 
-# Check API health
-curl http://localhost:3000/api/health
+# Check that the API responds
+curl http://localhost:3000/api/version
 
 # View logs
 docker compose logs -f api
