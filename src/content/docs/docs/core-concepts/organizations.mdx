@@ -11,7 +11,7 @@ An organization is the tenant boundary in Bifrost. As an MSP, you run one platfo
 
 ## The provider organization
 
-One organization is marked as the **provider** — your own MSP. It is created automatically, cannot be disabled or deleted, and is highlighted with a star. Provider membership alone grants no cross-organization access. The user must have access to the target organization and permission for the operation.
+One organization is marked as the **provider** — your own MSP. It is created automatically, cannot be disabled or deleted, and carries a **Provider** badge. Provider membership alone grants no cross-organization access. The user must have access to the target organization and permission for the operation.
 
 <Aside type="note">
 	The provider flag is immutable. Everything else about an organization — name, domain, active status — can be edited after creation.
@@ -29,11 +29,11 @@ Set an organization's **email domain** (for example `acme.com`) and any new user
 
 ## Active vs inactive
 
-Disabling an organization keeps its data intact but takes it out of active rotation. Use the row menu to disable an offboarded customer, turn on **Show inactive** to find it later, and choose **Enable** to restore it. The provider organization cannot be disabled.
+Disabling an organization keeps its data intact but takes it out of active rotation. Use the row menu to disable an offboarded customer, turn on **Show Inactive** to find it later, and choose **Enable** to restore it. The provider organization cannot be disabled.
 
 ## Required AI instructions
 
-Each organization can add instructions for work performed through the default Bifrost MCP endpoint. Open the organization's row menu, choose **Manage**, then select **Instructions**. Organization instructions are applied after the platform-wide instructions from **Settings → AI → Default MCP Instructions**.
+Each organization can add instructions for work performed through the default Bifrost MCP endpoint. Open the organization's row menu, choose **Edit**, then select the **Instructions** tab. Organization instructions are applied after the platform-wide instructions from **Settings → AI → Default MCP Instructions**.
 
 Use this layer for durable customer context such as naming conventions, escalation rules, or approved operating boundaries. Do not put secrets in instructions.
 
@@ -42,7 +42,7 @@ Use this layer for durable customer context such as naming conventions, escalati
 Create, edit, enable, and disable organizations from the **Organizations** page, or script the same operations with the CLI:
 
 ```bash
-bifrost orgs create --name "Acme Corporation" --domain acme.com
+bifrost orgs create --name "Acme Corporation"
 bifrost orgs list
 ```
 

@@ -27,7 +27,7 @@ policies:
     description: Platform admins bypass all checks. Edit or delete to enforce stricter audit.
     actions: [read, create, update, delete]
     when:
-      user: is_platform_admin
+      authority: platform_admin
 ```
 
 This rule is fully editable. You can remove it for tables that need stricter audit (e.g. customer financial data where even platform admins must satisfy a real rule), or leave it alone and add other rules alongside.
@@ -65,16 +65,16 @@ policies:
 
 A user who created the row OR who has the `support` role can read it. There is no way to "subtract" — to remove access, remove or narrow the rule that granted it.
 
-### Update and delete check the OLD row
+### Update checks the old and new row; delete checks the old row
 
-When a row is updated or deleted, the policy is evaluated against the **pre-image** — the state of the row before the change. The post-image is not re-checked.
+When a row is updated, the `update` policy is evaluated twice: once against the **pre-image** (the state of the row before the change) and once against the **post-image** (the row as it would be after the change). Both must allow the action. Deletes are checked against the pre-image only.
 
 This has two consequences:
 
-- **You cannot mutate a row to grant yourself read access to it.** A user who can't read a row also can't `update` it (the pre-image fails the check), so write-via-update exfiltration is blocked.
-- **A user can mutate a row out of their own visibility.** If a rule says "read rows where `status = open`," a user with update can flip status to `closed` and lose visibility on their own row. The update was authorized at the moment it ran; the new state isn't re-evaluated for read.
+- **You cannot mutate a row into a value your `update` rule forbids.** A PATCH that would move the row past the boundary your rule defines is denied with 403 and the row is left untouched.
+- **A user can still mutate a row out of their own visibility.** If a rule says "read rows where `status = open`," a user with update can flip status to `closed` and lose visibility on their own row. `read` is not re-evaluated when the update runs.
 
-If you want to prevent a row from being changed past a certain state, gate the `update` action itself on the pre-image:
+If you want to prevent a row from being changed past a certain state, gate the `update` action itself:
 
 ```yaml
 - name: only_open_can_be_edited
@@ -82,6 +82,8 @@ If you want to prevent a row from being changed past a certain state, gate the `
   when:
     neq: [{ row: status }, "closed"]
 ```
+
+Because the post-image is checked too, this rule blocks editing a row that is already `closed` and also blocks changing an open row's status to `closed`.
 
 ### List, GET, and websocket all use the same gate
 
@@ -110,7 +112,7 @@ See <a href="/docs/how-to-guides/operations/audit-log/">Audit Log</a>.
 
 ## Custom Claims
 
-A **custom claim** is a named, query-resolved fact about the caller that you can reference from any table policy with `{claims: name}`. Instead of repeating the same subquery in rule after rule, you define the lookup once and reuse it.
+A **custom claim** is a named, query-resolved fact about the caller that you can reference from any table policy as the right-hand side of `in`, written `{claims: name}`. Instead of repeating the same subquery in rule after rule, you define the lookup once and reuse it.
 
 ![The Custom Claims tab on the Data Tables page listing org-scoped, global, and solution-managed claims](../../../../assets/public-docs/core-concepts/custom-claims.png)
 
@@ -155,16 +157,15 @@ Build keys from immutable UUIDs. Keep the component UUIDs on each grant row too:
 
 ### Org-scoped vs global
 
-Claims follow the same cascade as tables and configs:
+Claims do not cascade the way tables and configs do:
 
-- A claim with an **organization** set resolves only for callers in that org.
-- A claim with **no organization (Global)** is visible to every org and can be overridden by an org-scoped claim of the same name — the org-specific definition wins for that org.
+Claim lookup starts with the table's organization. An organization-scoped table looks up claims in that organization. A global table looks up claims with no organization. Only globally installed Solutions define global claims.
 
-A `{claims: name}` reference in a policy resolves against whichever claim wins for the calling user's scope, so the same policy can mean different things per org without branching.
+Within that scope, a loose table can use only loose claims. A Solution-managed table looks first for the claim in its own install, then for a loose claim with the same name. This keeps claims from one Solution install out of other installs' policies.
 
 ### Solution-managed claims
 
-Claims installed as part of a [Solution](/docs/core-concepts/solutions/) carry a solution badge and are read-only in the UI — their lifecycle is owned by the install. Deleting a claim that a policy still references doesn't rewrite the policy: the next policy save that mentions the missing claim is rejected, so a dangling reference fails loudly rather than silently granting or denying.
+Claims installed as part of a [Solution](/docs/core-concepts/solutions/) carry a solution badge and are read-only in the UI — their lifecycle is owned by the install. A claim that a table policy still references can't be deleted: the delete is refused with a conflict that names the tables still referencing it. A policy save that mentions a claim that doesn't exist in the org is rejected, so a dangling reference fails loudly rather than silently granting or denying.
 
 ## Where to learn more
 

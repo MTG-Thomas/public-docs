@@ -7,7 +7,7 @@ import { LinkCard } from '@astrojs/starlight/components';
 
 Events let external systems and the platform itself trigger Bifrost workflows. You define an **event source**, then attach **subscriptions** that route incoming events to specific workflows or agents.
 
-Each subscription is org-scoped and can transform the inbound payload into workflow context. Sources can be global (available to every organization) or scoped to a single org. Subscriptions can also add an event-type gate and a payload filter, and both are enforced before a delivery is queued.
+Each subscription is scoped by its event source and can transform the inbound payload into workflow context. Sources can be global (available to every organization) or scoped to a single org. Subscriptions can also add an event-type gate and a payload filter, and both are enforced before a delivery is queued.
 
 ![Event Sources](../../../../assets/public-docs/core-concepts/event-sources.png)
 
@@ -15,8 +15,8 @@ Each subscription is org-scoped and can transform the inbound payload into workf
 
 Every event source is one of three types, shown on the **Event Sources** page (`/event-sources`):
 
-- **Webhook** — an HTTP endpoint that an external system (HaloPSA, Microsoft 365, a generic provider) calls. Each webhook gets a unique callback URL and a per-source rate limit; rejections in the last 24 hours surface in the **Rate limited** column.
-- **Schedule** — a cron expression that fires on a recurring timer, with a timezone and an overlap policy that decides what happens when a run is still active at the next tick.
+- **Webhook** — an HTTP endpoint that an external system (HaloPSA, Microsoft 365, a generic provider) calls. Each webhook gets a unique callback URL and a per-source rate limit; rejections in the last 24 hours surface in the **Rate limited (24h)** column.
+- **Schedule** — a cron expression that fires on a recurring timer, with a timezone. If a previous delivery is still pending or queued at the next tick, that tick is skipped.
 - **Topic** — a platform-emitted event identified by a topic string such as `user.invited`. Topics let one part of the platform broadcast a named event that any subscription can react to, without an external caller.
 
 The page lists every source with its 24-hour event volume, status toggle, and edit controls. The status tabs (All / Active / Inactive) and the organization filter narrow the list; platform admins see and manage sources across every org.

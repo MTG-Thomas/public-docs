@@ -11,7 +11,7 @@ Chat is Bifrost's conversational entry point. Users talk to an agent or the defa
 
 Each conversation belongs to one user, and its full history is preserved across turns. A conversation can be driven by a specific agent - the same agent that powers an autonomous run - or be agentless, where the assistant draws on the tools and model profile you made available. The sidebar lists recent conversations; selecting one reopens its transcript and the current run state.
 
-Tool calls render inline as the assistant makes them, so you can see exactly which workflow ran, with what arguments, and what it returned. Generated files show up as durable artifacts on the conversation, and platform admins also see per-conversation token counts and an estimated cost in the header.
+Tool calls render inline as the assistant makes them, so you can see exactly which workflow ran, with what arguments, and what it returned. Generated files show up as durable artifacts on the conversation. When the composer is not in text-only mode and the latest response used the selected model profile, the composer shows that response's input tokens against the profile's context window, plus the share served from cache.
 
 ## Governed model choices
 
@@ -31,7 +31,7 @@ See [Chat artifacts and custom workflow tools](/docs/how-to-guides/ai/chat-artif
 
 ## Private memory
 
-When an administrator enables memory and a user opts in, Bifrost-connected assistants can retrieve durable context saved for that user. Memories are private to the account and remain reviewable and removable under **User Settings → Preferences**. See [Manage AI memory and instructions](/docs/how-to-guides/ai/memory-and-instructions/) for the controls and instruction order.
+When an administrator enables memory and the user's memory flag is on, Bifrost-connected assistants can retrieve durable context saved for that user. Memory is enabled for users by default, and a user can opt out in their preferences. Memories are private to the account and remain reviewable and removable under **User Settings → Preferences**. See [Manage AI memory and instructions](/docs/how-to-guides/ai/memory-and-instructions/) for the controls and instruction order.
 
 ## Where to learn more
 

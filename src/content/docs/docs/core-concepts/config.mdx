@@ -35,7 +35,7 @@ Configs tied to an integration show the integration name in a badge. These keys 
 
 ## Orphaned configs
 
-When a [Solution](/docs/core-concepts/solutions/) is uninstalled, the config values it created are left behind rather than deleted, so you do not lose data the rest of your automations may still depend on. These appear with an **Orphaned** badge noting the solution they came from. They are hidden by default — toggle **Show orphaned** to review and clean them up.
+When a [Solution](/docs/core-concepts/solutions/) is uninstalled, the config values it created are left behind rather than deleted, so you do not lose data the rest of your automations may still depend on.
 
 ## Reading config in a workflow
 
@@ -46,7 +46,7 @@ base_url = await config.get("halo_base_url")
 sla_hours = int(await config.get("ticket_sla_hours"))
 ```
 
-Before deleting a key, search your workspace for its usage — a workflow that reads a missing key fails at runtime:
+Before deleting a key, search your workspace for its usage — `config.get()` returns `None` (or the supplied default) when a key is missing, so a workflow that reads a deleted key silently gets no value:
 
 ```bash
 rg -n "config.get\(.halo_base_url.\)" workflows/
