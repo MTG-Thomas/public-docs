@@ -123,7 +123,7 @@ An integration with Microsoft Graph that reads user information using OAuth.
 1. In the Code Editor, create a new workflow called `list_users.py`
 
     ```python
-    from bifrost import workflow, integrations
+    from bifrost import UserError, integrations, workflow
     import httpx
     import logging
 
@@ -139,7 +139,7 @@ An integration with Microsoft Graph that reads user information using OAuth.
         # Get integration with OAuth credentials
         integration = await integrations.get("Microsoft_Graph")
         if not integration or not integration.oauth:
-            return {"error": "Microsoft Graph not configured"}
+            raise UserError("Connect the Microsoft_Graph integration before running this workflow.")
 
         logger.info("Retrieved Microsoft Graph integration")
 
