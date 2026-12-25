@@ -13,7 +13,7 @@ The Review page is a focused queue for an agent's flagged runs. It pages through
 
 <Steps>
 
-1. From the agent's detail page, click **Review** (or open `/agents/{id}/review` directly).
+1. From the agent's detail page, click **Open review flipbook →** (or open `/agents/{id}/review` directly).
 
 2. The page loads with the agent's currently-flagged runs. The header shows the position counter (`3 of 12`) and the count of runs still flagged.
 
@@ -39,9 +39,9 @@ The Review page is a focused queue for an agent's flagged runs. It pages through
 
 1. Read the run summary (`asked` / `did` blocks plus the response panel) on the current card.
 
-2. Press **U** for thumbs-up (good) or **D** for thumbs-down (flagged for tuning). The verdict mutation auto-advances to the next run.
+2. Press **U** for thumbs-up (good) or **D** for thumbs-down (flagged for tuning). Either verdict advances to the next run when one exists. On the last run, thumbs-down stays on that run and thumbs-up moves to the previous run.
 
-3. To remove a verdict, set it to "needs review" — clicking the same verdict again clears it.
+3. To remove a verdict, click the same **Good** or **Wrong** button again — that clears the verdict. Pressing **U** or **D** again does not clear it.
 
 </Steps>
 
@@ -53,7 +53,7 @@ Setting thumbs-down doesn't queue automatic retraining — it adds the run to th
 
 <Steps>
 
-1. Type a note in the verdict text field on the flipbook card. Notes are saved with the verdict.
+1. Type a note in the verdict text field on the flipbook card. Typing alone does not save it — the note is saved when you set a verdict, or by clicking **Save note and continue** if the run already has a verdict.
 
 2. The note appears on the run detail page and is included in the tuning conversation context.
 
@@ -67,7 +67,7 @@ Setting thumbs-down doesn't queue automatic retraining — it adds the run to th
 
 1. Click **Open full detail** in the flipbook card header to jump to `/agents/{id}/runs/{runId}` for the step-by-step timeline.
 
-2. Use the browser back button to return to the same position in the flipbook.
+2. Use the back link in the run detail page to return to the review queue.
 
 </Steps>
 
