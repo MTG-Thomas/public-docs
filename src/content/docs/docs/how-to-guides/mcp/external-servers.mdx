@@ -65,10 +65,10 @@ Each org admin then creates a **connection** binding their organization to the t
 
 Each connection has two independent flags:
 
-- **Available in user chat** — chat sessions can use the shared service token when the calling user has no personal connection (the vendor sees the service identity). A user's own connection always takes priority.
-- **Available to autonomous agents** — scheduled or event-triggered agent runs can call these tools using the service token.
+- **Available in user chat** — chat can fall back to a valid shared service token when the caller has no usable personal credential. The vendor sees the service identity on those calls.
+- **Available to autonomous agents** — autonomous runs without a user identity can call these tools with a valid service token.
 
-With both flags off, only chat users who connect their own account can use the tools. A client-credentials connection has no personal accounts, so with both flags off no one can use it.
+Turning both flags off disables shared service-token use. Users with a usable personal credential can still call tools they have access to. For client-credentials connections, turning both flags off disables tool calls entirely.
 
 ## Step 4: Grant the connection to agents
 

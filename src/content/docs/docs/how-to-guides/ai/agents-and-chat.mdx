@@ -52,12 +52,14 @@ Agents combine a system prompt, a set of workflows exposed as tools, optional kn
 
 ## Access levels
 
-| Level | Who can chat / run |
+| Level | Who can access the agent |
 |-------|-------------|
 | **Everyone** | Any logged-in user, including external (portal/guest) users |
 | **Everyone except external users** | Any logged-in user except external (portal/guest) users |
 | **Role-based** | Users with at least one assigned role |
-| **Private** | The agent's owner, plus users with `agents.read.all` (read) or `agents.readwrite.all` (write) |
+| **Private** | The owner and users with `agents.read.all` in the agent's scope |
+
+These access levels apply within the user's organization reach. Running an agent also requires `agents.execute`. Editing another user's private agent requires `agents.readwrite.all` in its scope.
 
 ## Exposing workflows as tools
 
@@ -216,7 +218,7 @@ async def read_triage_result(run_id: str):
 
     if run.status == "completed":
         return run.output
-    if run.status in {"failed", "timeout", "cancelled", "budget_exceeded"}:
+    if run.status in {"failed", "timeout", "cancelled", "budget_exceeded", "paused"}:
         raise RuntimeError(run.error or f"Agent run ended with {run.status}")
     return {"run_id": run_id, "status": run.status}
 ```

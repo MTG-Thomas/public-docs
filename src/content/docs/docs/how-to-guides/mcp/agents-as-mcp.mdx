@@ -63,7 +63,7 @@ The agent's **Access Level** still applies. If the agent is **Role-based**, the 
 
 ## Example: a triage agent inside Claude
 
-Imagine you have `ticket-triage-agent` configured in Bifrost with three workflow tools: `lookup_customer`, `get_ticket`, and `update_ticket`, and no `system_tools` or knowledge sources. Publishing it as MCP gives Claude exactly those three tools — not the full Bifrost surface.
+Imagine you have `ticket-triage-agent` configured in Bifrost with three workflow tools: `lookup_customer`, `get_ticket`, and `update_ticket`, and no `system_tools` or knowledge sources. If the caller can access the agent, all three workflows are active and within the caller's organization scope, and the global filters allow them, Claude lists those three tools. Calling them also requires `agents.execute`.
 
 A user in Claude can now say:
 
