@@ -40,6 +40,8 @@ await knowledge.store(
 For multiple documents:
 
 ```python
+from bifrost import knowledge
+
 docs = [
     {"content": "Document 1...", "key": "doc-1"},
     {"content": "Document 2...", "key": "doc-2"},
@@ -52,6 +54,8 @@ doc_ids = await knowledge.store_many(docs, namespace="support")
 ## Searching Documents
 
 ```python
+from bifrost import knowledge
+
 # Basic search
 results = await knowledge.search(
     "What is the refund policy?",
@@ -66,6 +70,8 @@ for doc in results:
 ### Search Options
 
 ```python
+from bifrost import knowledge
+
 results = await knowledge.search(
     "refund policy",
     namespace=["policies", "faq"],  # Multiple namespaces
@@ -87,6 +93,8 @@ Organize documents by namespace:
 List available namespaces:
 
 ```python
+from bifrost import knowledge
+
 namespaces = await knowledge.list_namespaces()
 for ns in namespaces:
     print(f"{ns.namespace}: {ns.scopes['total']} documents")
@@ -97,11 +105,13 @@ for ns in namespaces:
 Documents can be global or organization-specific:
 
 ```python
+from bifrost import knowledge
+
 # Use the current execution scope
-await knowledge.store(content, namespace="policies", scope=None)
+await knowledge.store("Policy text...", namespace="policies", scope=None)
 
 # Target an organization you have permission to write to
-await knowledge.store(content, namespace="org-policies", scope="org-uuid-here")
+await knowledge.store("Policy text...", namespace="org-policies", scope="org-uuid-here")
 ```
 
 <Aside type="note">
@@ -132,16 +142,20 @@ For agents, retrieval is bounded per turn: repeated queries do not fetch the sam
 ## Deleting Documents
 
 ```python
-# Delete by ID
-await knowledge.delete(doc_id)
+from bifrost import knowledge
 
-# Or delete by key (if you stored with a key)
-# Re-store with empty content to effectively remove
+# Delete by key, namespace, and scope. Omitting scope uses the
+# execution context's default organization; pass scope="global" for a
+# globally stored document, or an organization UUID for an org-scoped one.
+# Returns True if a document was deleted, False if none was found in that scope.
+deleted = await knowledge.delete("refund-policy", namespace="policies")
 ```
 
 ## Example: Support Bot
 
 ```python
+import hashlib
+
 from bifrost import workflow, ai, knowledge
 
 @workflow
@@ -160,7 +174,7 @@ async def index_faq(question: str, answer: str):
     await knowledge.store(
         f"Q: {question}\nA: {answer}",
         namespace="faq",
-        key=f"faq-{hash(question)}"
+        key=f"faq-{hashlib.sha256(question.encode()).hexdigest()}"
     )
     return {"status": "indexed"}
 ```

@@ -5,35 +5,35 @@ description: Register a server template, configure OAuth, create an org connecti
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-Bifrost can connect to remote MCP servers and surface their tools to your agents and chat. This page walks a platform admin through the full setup: register a server template, create a connection, configure visibility, and grant the connection to specific agents.
+Bifrost can connect to remote MCP servers and surface their tools to your agents and chat. This page walks you through the full setup: register a server template, create a connection, configure visibility, and grant the connection to specific agents.
 
 For the why and where this fits, see [MCP core concept](/docs/core-concepts/mcp/).
 
 ## Prerequisites
 
-- Platform admin role on your Bifrost instance.
+- Permission to read MCP servers (`mcp.readbasic`) and to create or edit them (`mcp.readwrite`).
 - An MCP-compliant remote server reachable over HTTPS (streamable HTTP transport — SSE and stdio are not supported).
 - The remote server's OAuth metadata endpoints (`/.well-known/oauth-authorization-server` and/or `/.well-known/oauth-protected-resource`), or its authorize/token URLs if discovery isn't available.
 
 ## Step 1: Register a server template
 
-A server template captures the URL, OAuth provider, and discovery snapshot. It's platform-level — defined once, available to every organization.
+A server template captures the URL, OAuth provider, and discovery snapshot. A template with no organization is platform-level and visible to every organization; a template assigned to an organization is visible only to that organization.
 
 ![MCP servers list](../../../../../assets/public-docs/mcp/external-servers-list.png)
 
 <Steps>
 
-1. Go to **MCP Servers** in the sidebar (platform admins only). Click **New Server**.
+1. Go to **MCP Servers** in the sidebar. Click **New Server**.
 
-2. Enter the server's display name and base URL. Bifrost fetches the well-known discovery documents and pre-fills the OAuth metadata.
+2. Enter the server's display name and base URL, then click **Discover OAuth metadata**. Bifrost fetches the well-known discovery documents and pre-fills the OAuth metadata.
 
-3. If discovery fails (the server doesn't publish well-known endpoints), switch to **Manual** and enter the authorize URL, token URL, scopes, and token endpoint auth method by hand.
+3. If discovery fails or finds no OAuth metadata, the form switches to manual entry automatically. Enter the token URL, audience, and scopes by hand, plus the authorization URL only for the authorization-code flow. If discovery succeeded but you want to change the discovered values, click **Override discovered values manually** instead.
 
 4. Pick the OAuth flow:
-   - **Authorization Code (PKCE)** — for servers that delegate to a user identity (M365 Graph, GitHub, anything with per-user consent).
-   - **Client Credentials** — for service-to-service flows where Bifrost authenticates as itself (an internal MCP gateway, a back-office bridge).
+   - **Authorization code** — for servers that delegate to a user identity (M365 Graph, GitHub, anything with per-user consent). Bifrost uses PKCE for this flow.
+   - **Client credentials** — for service-to-service flows where Bifrost authenticates as itself (an internal MCP gateway, a back-office bridge).
 
-5. Save. The template is now visible to every org's admins.
+5. Save. The new platform-level template is visible to every organization.
 
 </Steps>
 
@@ -53,9 +53,9 @@ Each org admin then creates a **connection** binding their organization to the t
 
 2. Paste the OAuth `client_id` and `client_secret` issued by the remote server. The secret is encrypted at rest.
 
-3. Click **Authorize**. Bifrost opens the remote server's consent screen, exchanges the code, and stores a service token.
+3. For an authorization-code flow, click **Connect** and approve access on the remote server's sign-in page. Bifrost then exchanges the code and stores a service token. For a client-credentials flow, click **Activate connection**. Bifrost exchanges the credentials and stores a service token.
 
-4. Bifrost calls `tools/list` on the remote server and populates the connection's tool catalog. Each tool is admin-toggleable.
+4. Click **Refresh catalog** to call `tools/list` on the remote server and populate the connection's tool catalog. Each tool is admin-toggleable.
 
 </Steps>
 
@@ -65,10 +65,10 @@ Each org admin then creates a **connection** binding their organization to the t
 
 Each connection has two independent flags:
 
-- **Available in user chat** — chat sessions can call these tools. If the calling user has no personal credential, falls back to the connection's service token (the vendor sees the service identity).
-- **Available to autonomous agents** — scheduled or event-triggered agent runs can call these tools using the service token.
+- **Available in user chat** — chat can fall back to a valid shared service token when the caller has no usable personal credential. The vendor sees the service identity on those calls.
+- **Available to autonomous agents** — autonomous runs without a user identity can call these tools with a valid service token.
 
-Both flags off means the connection exists but no one can use it. This is useful when you've registered a connection but haven't decided which surfaces should expose it yet.
+Turning both flags off disables shared service-token use. Users with a usable personal credential can still call tools they have access to. For client-credentials connections, turning both flags off disables tool calls entirely.
 
 ## Step 4: Grant the connection to agents
 
@@ -100,7 +100,7 @@ Bifrost caps each MCP tool response at ~250KB (~60K tokens) before passing it to
 
 ## Re-syncing the tool catalog
 
-The connection page has a **Refresh tools** button that re-runs `tools/list` against the remote server. Manually-disabled tools stay disabled across re-syncs (they carry a `disabled_reason` flag) so you don't have to re-curate after every refresh.
+The connection page has a **Refresh catalog** button that re-runs `tools/list` against the remote server. Manually-disabled tools stay disabled across re-syncs (they carry a `disabled_reason` flag) so you don't have to re-curate after every refresh.
 
 ## Removing a connection
 

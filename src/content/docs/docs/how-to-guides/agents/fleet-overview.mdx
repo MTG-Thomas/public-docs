@@ -5,11 +5,7 @@ description: Create, search, pause, and review every agent from the /agents dash
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-The **Agents** page is your fleet dashboard. It lists every agent (active and paused), shows fleet-wide metrics, surfaces runs that need review, and supports both grid and table views.
-
-<Aside type="caution" title="Fleet management is v0.7+">
-Multi-agent fleet metrics, the **Needs review** card, fleet-wide spend rollups, and the bulk **Review now** banner ship in v0.7. On older deployments the page renders only individual agent cards without the top stat row. The per-agent flows on this page work on every version.
-</Aside>
+The **Agents** page is your fleet dashboard. By default it lists active agents; enable **Show Inactive** to include paused agents. It shows fleet-wide metrics, surfaces runs that need review, and supports both grid and table views.
 
 ![Agent fleet dashboard](../../../../../assets/public-docs/agents/fleet-overview.png)
 
@@ -19,9 +15,9 @@ Multi-agent fleet metrics, the **Needs review** card, fleet-wide spend rollups, 
 
 1. Click **Agents** in the sidebar. The page loads with the grid view by default.
 
-2. The top stat row summarizes fleet activity over the last seven days: **Runs**, **Success rate**, **Spend**, **Active agents**, and **Needs review**.
+2. The top stat row summarizes fleet activity over the last seven days: **Runs (7d)**, **Success rate**, **Spend (7d)**, **Active agents**, and **Needs review**.
 
-3. The **Needs review** card highlights flagged runs across the fleet. Click **Review now** in the orange banner to jump straight to the review queue.
+3. When flagged runs exist, a banner shows the **Needs review** count. Click **Review now** to open a dialog listing agents with flagged runs; choose an agent to open its review queue.
 
 </Steps>
 
@@ -29,11 +25,11 @@ Multi-agent fleet metrics, the **Needs review** card, fleet-wide spend rollups, 
 
 <Steps>
 
-1. Use the **Grid** / **Table** toggle in the toolbar. Grid is best for browsing; table is best for sorting and side-by-side stats.
+1. Use the **Grid** / **Table** toggle in the toolbar. Grid is best for browsing; table is best for side-by-side stats.
 
-2. Each grid card shows a runs sparkline plus mini-stats for runs (7d), success rate, spend, last-run time, and average duration.
+2. Grid cards for agents with runs show mini-stats for runs (7d), success, spend, last-run time, and average duration, plus a runs sparkline when daily data is available. Cards with no runs show **No runs yet**.
 
-3. The table view exposes the same metrics in sortable columns and surfaces channel badges (chat, voice, teams, slack).
+3. The table view shows Runs (7d), Success, Spend (7d), Last run, and Status, plus channel badges (chat, voice, teams, slack). It does not show average duration.
 
 </Steps>
 
@@ -43,7 +39,7 @@ Multi-agent fleet metrics, the **Needs review** card, fleet-wide spend rollups, 
 
 1. Type into the search box to filter by name or description. The list updates instantly.
 
-2. Platform admins see an organization filter next to the search box. Choose **All organizations**, **Global**, or a specific org to scope the list.
+2. Users who can read agents see an organization filter next to the search box. Choose **All organizations**, **Global**, or a specific org to scope the list.
 
 3. Clear the search box to restore the full list.
 
@@ -55,7 +51,7 @@ Multi-agent fleet metrics, the **Needs review** card, fleet-wide spend rollups, 
 
 1. Open an agent, then click **Pause** in the header. The agent stops accepting new runs immediately.
 
-2. Paused agents stay in the fleet list with a **Paused** badge so you can find and reactivate them.
+2. Paused agents appear in the fleet list only when **Show Inactive** is enabled, marked **Paused**.
 
 3. Click **Activate** in the header to resume.
 
@@ -79,15 +75,15 @@ Calling `agents.run()` against a paused agent raises `AgentPausedError` — work
 
 See [Agents and Chat](/docs/how-to-guides/ai/agents-and-chat) for field-level guidance and the SDK surface.
 
-## Backfill summaries (admin)
+## Resummarize runs
 
 <Steps>
 
-1. Click **Backfill summaries** in the toolbar (platform admins only).
+1. Click **Resummarize runs** in the header. The button appears only when eligible runs exist and you have the **Read and Write All Agent Runs** permission.
 
-2. Confirm the cost estimate. Bifrost queues summary regeneration for any runs missing an `asked` / `did` summary.
+2. Choose a scope — **Pending or failed**, **Older prompt versions**, or **All completed runs** — and review the cost estimate.
 
-3. Backfilled summaries roll up into `total_cost_7d`, so expect the **Spend (7d)** card to move proportionally.
+3. Click **Start** to queue summary regeneration for the selected scope.
 
 </Steps>
 

@@ -5,7 +5,7 @@ description: Generate prompt proposals from flagged runs, dry-run them, and appl
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-The **Tune** workbench is where you turn flagged runs into a better system prompt. The page reads your flagged set, generates one consolidated prompt proposal, lets you dry-run it against the same flagged runs, and then applies the change live.
+The **Tune** workbench is where you turn flagged runs into a better system prompt. The page reads your flagged set, generates one consolidated prompt proposal, lets you dry-run it against flagged runs, and then applies the change live.
 
 ![Agent tune workbench](../../../../../assets/public-docs/agents/tune-workbench.png)
 
@@ -13,11 +13,11 @@ The **Tune** workbench is where you turn flagged runs into a better system promp
 
 <Steps>
 
-1. From the agent detail page click **Tune** (or visit `/agents/{id}/tune`).
+1. From the agent's **Runs** tab, click **Open tuning** when there are flagged runs, or visit `/agents/{id}/tune`.
 
-2. The left pane lists every currently-flagged run with an expandable transcript so you can review the inputs the LLM will see.
+2. Click **Flagged Runs** to open the tuning evidence sheet. It lists flagged runs, each with expandable run details.
 
-3. The right pane is the prompt editor — empty until you generate a proposal.
+3. The prompt editor is empty until you generate a proposal.
 
 </Steps>
 
@@ -25,27 +25,27 @@ The **Tune** workbench is where you turn flagged runs into a better system promp
 
 <Steps>
 
-1. Click **Generate proposal from N runs**. The button is disabled if there are no flagged runs.
+1. Click **Generate Proposal From N Runs**. The button is disabled if there are no flagged runs, while an action is busy, or if flagged runs or the agent could not be loaded.
 
-2. Bifrost reads the flagged transcripts and produces one consolidated proposal that addresses *all* of them, not one per run.
+2. Bifrost uses the flagged runs to generate one prompt proposal.
 
-3. The proposal lands in the **Proposed prompt (editable)** pane. Edit freely — the diff updates live below the textarea.
+3. The proposal opens in the **Diff** tab. Switch to the **Edit** tab to edit it; the **Diff** tab shows the current and proposed prompts side by side on wider screens (768px and above) and as a unified diff below that width.
 
 </Steps>
 
 <Aside type="tip">
-Verdict notes from the review flipbook flow into proposal generation. Runs with "this should have asked for confirmation first" produce sharper proposals than runs flagged with no note.
+Verdict notes on flagged runs are included when a proposal is generated.
 </Aside>
 
 ## Compare current vs proposed
 
 <Steps>
 
-1. Expand **Current prompt** above the editor to see what's live today.
+1. Select the **Diff** tab to see the current and proposed prompts — side by side on wider screens (768px and above), or as a unified diff below that width. The current prompt is also shown in the **Context** tab of the tuning evidence sheet.
 
-2. The diff viewer below the editor highlights additions, removals, and unchanged passages between current and proposed.
+2. The diff viewer highlights additions, removals, and unchanged passages between current and proposed.
 
-3. Edit the proposal until the diff matches your intent, then proceed to dry-run.
+3. Edit the proposal in the **Edit** tab until the diff matches your intent, then proceed to dry-run.
 
 </Steps>
 
@@ -53,27 +53,27 @@ Verdict notes from the review flipbook flow into proposal generation. Runs with 
 
 <Steps>
 
-1. Click **Run dry-run** in the top-right header. The button is enabled once a proposal exists.
+1. Click **Run Dry-Run** in the editor actions. The button is enabled once a proposal exists, the proposed prompt is non-empty, and no action is busy.
 
-2. Bifrost replays each flagged run against the *proposed* prompt and reports whether the agent would have decided differently.
+2. Bifrost assesses the first 10 flagged runs against the *proposed* prompt and reports whether the agent would have decided differently.
 
-3. The results panel groups outcomes as **Would change** (good — the new prompt fixes the run) or **Still wrong** (bad — the proposal didn't address that case).
+3. The results panel labels each run **Would change**, **Same decision**, or **Evaluation Failed**.
 
 </Steps>
 
 <Aside type="note">
-Dry-runs use the same model as live runs but don't execute tools — they're a behavioral simulation, not a side-effect-producing replay. Confidence percentages reflect the LLM's own self-rating.
+Dry-runs use the model assigned for tuning, not necessarily the model used for live runs, and don't execute tools — they're a behavioral simulation, not a side-effect-producing replay. Confidence percentages are the assessing model's own rating.
 </Aside>
 
 ## Apply or discard
 
 <Steps>
 
-1. If the dry-run looks good, click **Apply live**. The new prompt is saved to the agent and takes effect for future runs immediately.
+1. If the dry-run looks good, click **Apply Live**. The new prompt is saved to the agent, the reviewed flags are cleared, and future runs use the new prompt.
 
-2. If you want to start over, click **Discard** to clear the proposal and re-generate from a different flagged set.
+2. If you want to start over, click **Discard** to clear the proposal and dry-run results. Generate a new proposal afterwards.
 
-3. After applying, the page redirects back to the agent detail. Future runs use the new prompt.
+3. After applying, the page redirects back to the agent detail.
 
 </Steps>
 
