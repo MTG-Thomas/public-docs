@@ -35,6 +35,8 @@ If you omit `profile=`, Bifrost uses the profile assigned as **Default** under *
 For multi-turn conversations or system prompts:
 
 ```python
+from bifrost import ai
+
 response = await ai.complete(
     messages=[
         {"role": "system", "content": "You are a helpful assistant."},
@@ -46,6 +48,8 @@ response = await ai.complete(
 Or use the `system` parameter:
 
 ```python
+from bifrost import ai
+
 response = await ai.complete(
     "Explain Kubernetes.",
     system="You are a helpful assistant.",
@@ -57,7 +61,7 @@ response = await ai.complete(
 For long responses, stream tokens as they're generated:
 
 ```python
-from bifrost import ai
+from bifrost import workflow, ai
 
 @workflow
 async def stream_response(prompt: str):
@@ -93,7 +97,7 @@ async def analyze_ticket(description: str):
 ```
 
 <Aside type="tip">
-Structured outputs use JSON schema generation to ensure the LLM returns valid data matching your model.
+Structured outputs prompt the LLM to respond with JSON matching your model's JSON schema, then parse and validate that JSON into the model. The LLM may still return invalid JSON, which raises an error.
 </Aside>
 
 ## Model Overrides
@@ -101,6 +105,8 @@ Structured outputs use JSON schema generation to ensure the LLM returns valid da
 Override the default model for specific calls:
 
 ```python
+from bifrost import ai
+
 # Use a specific model within the selected profile/provider
 response = await ai.complete(
     "Complex task requiring reasoning",
@@ -121,6 +127,8 @@ response = await ai.complete(
 Include context from your knowledge store:
 
 ```python
+from bifrost import ai
+
 response = await ai.complete(
     "What is our refund policy?",
     knowledge=["policies", "faq"],  # Namespace names
@@ -142,16 +150,19 @@ See [Knowledge Bases](/docs/how-to-guides/ai/knowledge-bases) for setup.
 | `prompt` | str | Simple prompt (alternative to messages) |
 | `messages` | list | Chat messages with role/content |
 | `system` | str | System prompt |
-| `response_format` | type | Pydantic model for structured output |
+| `response_format` | type | Pydantic model for structured output (`ai.complete()` only) |
 | `knowledge` | list[str] | Knowledge namespaces for RAG |
-| `profile` | str | Reusable model profile name for `ai.complete()`; omit for the default profile |
-| `model` | str | Override default model |
-| `org_id` | str | Organization context (auto-set in workflows) |
+| `profile` | str | Reusable model profile name for `ai.complete()` only; omit for the default profile |
+| `model` | str | Override default model (must be compatible with the configured provider) |
+| `max_tokens` | int | Override default max tokens |
+| `timeout` | float | Per-request timeout in seconds for `ai.complete()` only; omit for no SDK-imposed deadline |
+| `files` | list | Up to five binary inputs or portable artifact references |
+| `org_id` | str | Organization context for knowledge search; omit in a workflow to resolve it from the execution context, or pass it explicitly to target a specific organization |
 
 ## Error Handling
 
 ```python
-from bifrost import ai
+from bifrost import workflow, ai
 
 @workflow
 async def safe_complete(prompt: str):

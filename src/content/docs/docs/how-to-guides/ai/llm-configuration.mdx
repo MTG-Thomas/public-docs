@@ -19,7 +19,7 @@ Chat only shows profiles that are enabled for Chat. The Chat default is the prof
 
 ## Supported providers
 
-Pick **OpenAI**, **OpenRouter**, **Anthropic**, **Google**, or **OpenAI-Compatible** as the provider kind. Bifrost fetches model lists from the connected provider after you save the API key, so the model picker reflects what that account can actually reach.
+Pick **OpenAI**, **OpenRouter**, **Anthropic**, **Google**, **OpenAI-Compatible**, or **OpenCode Go** as the provider kind. For catalog-linked connections, the model picker shows models from Bifrost's catalog for that provider; only a custom endpoint the catalog does not know is asked for its live `/models` list.
 
 Use **OpenAI-Compatible** for custom OpenAI-shaped endpoints such as Azure OpenAI, Ollama, LM Studio, Groq, or Together.
 
@@ -37,7 +37,7 @@ Use **OpenAI-Compatible** for custom OpenAI-shaped endpoints such as Azure OpenA
 
 5. Decide whether the profile should be available in Chat. If it should be the Chat default, assign it to `chat_default`.
 
-6. Use **Test Connection** on the provider connection if you want to confirm the key and endpoint before saving the profile.
+6. Click **Test** on the provider connection card if you want to confirm the key and endpoint.
 
 </Steps>
 
@@ -76,7 +76,7 @@ Chat only lists profiles with **Enabled for Chat** turned on. If the profile bou
 
 ## Capabilities
 
-Capabilities are stored per profile and normalized against the exact provider/model/endpoint combination that produced them. If you change any of those three values, Bifrost treats the old capability record as stale and recomputes the profile as unknown until you verify it again.
+Capabilities are stored per profile and normalized against the exact provider/model/endpoint combination that produced them. If you change any of those three values, Bifrost treats the old capability record as stale; it then uses the catalog entry for the new combination when one exists, and otherwise reports the profile as unknown until you verify it again.
 
 Use the capability controls when you want to record whether a profile supports tool calling, image input, or PDF input. Verified capabilities come from a live probe; manual capabilities are for administrator-confirmed settings.
 
@@ -84,7 +84,7 @@ Use the capability controls when you want to record whether a profile supports t
 
 The **Memory** switch enables private, user-controlled memory for Bifrost-connected assistants. It depends on the embedding configuration. Users can still opt out and remove saved memories from **User Settings → Preferences**.
 
-**Global Instructions** apply to every task performed through the default Bifrost MCP endpoint. Organization instructions are managed from each organization's **Manage → Instructions** tab and apply after the global layer. See [Manage AI memory and instructions](/docs/how-to-guides/ai/memory-and-instructions/).
+**Global Instructions** apply to every task performed through the default Bifrost MCP endpoint. Organization instructions are managed from each organization's **Edit → Instructions** tab and apply after the global layer. See [Manage AI memory and instructions](/docs/how-to-guides/ai/memory-and-instructions/).
 
 ## OpenAI-compatible endpoints
 
@@ -102,7 +102,7 @@ OpenRouter exposes an OpenAI-compatible API and gives you a single key for model
 
 3. Paste your OpenRouter key (`sk-or-...`) into **API Key**.
 
-4. Click **Test Connection**. Bifrost calls OpenRouter's `/models` endpoint and populates the model dropdown with everything available to your key.
+4. Save the provider, then click **Test** on its card to confirm the key. The model picker shows the catalog models for OpenRouter.
 
 5. Pick the model id you want to reuse and save the profile.
 

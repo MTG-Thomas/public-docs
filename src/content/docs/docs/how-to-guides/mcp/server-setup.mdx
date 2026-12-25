@@ -64,7 +64,7 @@ Use **Allowed Tools** and **Blocked Tools** to control which underlying tools ag
 
 1. Copy the **MCP Server URL** from the settings page.
 
-2. Hit `GET <url>/.well-known/oauth-authorization-server/mcp` from any HTTP client. You should see a JSON document advertising the OAuth endpoints (issuer, authorization_endpoint, token_endpoint).
+2. Hit `GET https://your-instance/.well-known/oauth-authorization-server/mcp` from any HTTP client. You should see a JSON document advertising the OAuth endpoints (issuer, authorization_endpoint, token_endpoint).
 
 3. The discovery endpoints serve cross-origin (CORS-enabled) so browser-based clients can connect without a proxy.
 
@@ -79,7 +79,7 @@ Bifrost implements OAuth 2.1 with PKCE (RFC 7636), dynamic client registration (
 3. After login Bifrost issues an authorization code, the client exchanges it at `/token` with PKCE, and gets a Bifrost access token.
 4. Subsequent MCP requests carry that token; tool visibility is filtered against the user's roles.
 
-Tokens expire after 30 minutes. Clients refresh transparently with the issued refresh token.
+Access tokens expire after 60 to 90 minutes. Clients refresh transparently with the issued refresh token.
 
 ## Roles and tool visibility
 
