@@ -74,5 +74,5 @@ There is no live edit of a managed entity — saving one in the UI returns a `40
 Because deploy is a full replace, only the entities present in your manifest survive. Editing one entry and redeploying changes that entity and leaves the rest intact — but an entity dropped from the manifest is deleted from the install.
 
 <Aside type="caution">
-If you captured loose entities into the install since your last deploy (`bifrost solution capture`), run `bifrost solution pull` before this redeploy. Otherwise the full replace would delete the captured-but-unpulled entities, and deploy `409`-blocks to stop it. See [Deploy a Solution from a Workspace](/docs/how-to-guides/solutions/deploying/).
+If you captured loose entities into the install since your last deploy (`bifrost solution capture`), run `bifrost solution pull-manifests` before this redeploy. Otherwise the full replace would delete the captured-but-unpulled entities, and deploy `409`-blocks to stop it. See [Deploy a Solution from a Workspace](/docs/how-to-guides/solutions/deploying/).
 </Aside>
