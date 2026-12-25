@@ -93,8 +93,8 @@ trips the deploy guard or the reconcile sweep.
 
 The one exception is adding a *new workflow row*: a freshly authored workflow
 has no capture path, so you add its `workflows.yaml` entry by hand (the same
-block the scaffold writes for its sample), then deploy. A later `pull` rewrites
-your provisional UUID with the server's canonical one.
+block the scaffold writes for its sample), then deploy. A later `pull-manifests`
+rewrites your provisional UUID with the server's canonical one.
 </Aside>
 
 ## How the files round-trip
@@ -103,7 +103,7 @@ your provisional UUID with the server's canonical one.
 
 ```
 capture  → stamp ownership server-side (no source written)
-pull     → materialize captured entities into .bifrost/*.yaml (never touches apps/ or functions/)
+pull-manifests → materialize captured entities into .bifrost/*.yaml (never touches apps/ or functions/)
 deploy   → full-replace the install from descriptor + manifest + source
 ```
 

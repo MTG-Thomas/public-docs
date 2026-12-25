@@ -64,7 +64,7 @@ The password rides in the request body, not the URL, but it still appears in you
 
    Omit `--org` to install into your own org, or pass `--org <id|name>` / `--global` to target a different scope.
 
-2. If the server reports a 409 collision (a config value or table row already exists in the target), re-run with the matching override:
+2. If the install fails because a config value or table row already exists in the target, re-run with the matching override:
 
    ```bash
    # overwrite conflicting config values
@@ -88,8 +88,8 @@ The password rides in the request body, not the URL, but it still appears in you
 | `--password` | `export` | Encrypts the secrets blob. Required for `--mode full`. |
 | `--out <path>` | `export` | Output zip path (default `<slug>-<version>.zip`). |
 | `--password` | `install` | Decrypts a full-backup zip's secrets blob. A wrong password returns 422. |
-| `--replace-secrets` | `install` | Overwrite conflicting config values on a 409 collision. |
-| `--replace-data` | `install` | Overwrite conflicting table data on a 409 collision. |
+| `--replace-secrets` | `install` | Overwrite conflicting config values on a collision. |
+| `--replace-data` | `install` | Overwrite conflicting table data on a collision. |
 
 ## Notes
 
