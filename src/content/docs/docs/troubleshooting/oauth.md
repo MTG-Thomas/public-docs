@@ -9,22 +9,24 @@ description: Common OAuth connection issues
 
 Verify the OAuth connection exists:
 
--   Go to **Settings** → **OAuth Connections**
--   Check that the connection shows as "Connected"
+-   Go to **Integrations** in the sidebar and open the integration
+-   Check that the OAuth status shows **Connected**
 
 ### Check 2: Token Expired
 
 Bifrost automatically refreshes tokens, but if a token is rejected before its stated expiry (common with providers like Pax8), you can refresh it programmatically:
 
 ```python
+from bifrost import integrations
+
 integration = await integrations.get("Pax8")
 await integration.oauth.refresh()  # fetch fresh token
 ```
 
 If the refresh token itself has expired:
 
-1. Delete the existing OAuth connection
-2. Re-authorize to get a fresh token
+1. Open the OAuth status control on the integration and select **Connect default** (or **Reconnect default**)
+2. Sign in and consent again to get a fresh token
 
 ### Check 3: Scopes Correct
 
@@ -33,17 +35,17 @@ Ensure the OAuth app has the required scopes/permissions for your API calls.
 ## Using OAuth in Workflows
 
 ```python
-from bifrost import workflow, oauth
+from bifrost import workflow, integrations
 import aiohttp
 
 @workflow
 async def call_graph_api():
     """Example Microsoft Graph API call."""
-    conn = await oauth.get("microsoft")
-    if not conn:
-        return {"error": "Microsoft OAuth not configured"}
+    integration = await integrations.get("Microsoft")
+    if not integration or not integration.oauth or not integration.oauth.access_token:
+        return {"error": "Microsoft Graph OAuth not configured"}
 
-    headers = {"Authorization": f"Bearer {conn['access_token']}"}
+    headers = {"Authorization": f"Bearer {integration.oauth.access_token}"}
 
     async with aiohttp.ClientSession() as session:
         async with session.get(
@@ -55,11 +57,11 @@ async def call_graph_api():
 
 ## Common Errors
 
-| Error                   | Cause                         | Fix                                          |
-| ----------------------- | ----------------------------- | -------------------------------------------- |
-| "OAuth not configured"  | Connection doesn't exist      | Add OAuth connection in Settings             |
-| 401 Unauthorized        | Token expired or wrong scopes | Call `oauth.refresh()`, or re-authorize      |
-| "refresh_token invalid" | Refresh token revoked         | Delete and re-authorize                      |
+| Error                                           | Cause                                                | Fix                                                             |
+| ----------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------- |
+| "OAuth not configured or access token missing" | Integration has no OAuth connection or access token | Set up the OAuth connection on the integration, then connect it |
+| 401 Unauthorized                                | Token expired or wrong scopes                        | Call `integration.oauth.refresh()`, or re-authorize             |
+| "Token refresh failed"                         | Refresh token revoked or expired                     | Reconnect the integration (Connect default / Reconnect default) |
 
 ## See Also
 

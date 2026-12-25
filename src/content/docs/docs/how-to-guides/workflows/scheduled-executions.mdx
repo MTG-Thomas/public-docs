@@ -26,9 +26,9 @@ Tick the box and you get two ways to pick the time:
 
 ![Quick picks and date-time picker expanded](../../../../../assets/public-docs/workflows/schedule-for-later-picker.png)
 
-If you pick a time in the past (say you fiddle with the picker), the form shows a **Time is in the past** error and the submit button is disabled.
+If you pick a time in the past (say you fiddle with the picker), the form shows a **Time is in the past** error.
 
-Click **Schedule** and the row is created in `SCHEDULED` status — it appears in **Execution History** with a **Scheduled** badge and the future timestamp.
+Click **Schedule workflow** (or **Submit** on a form) and the row is created in `SCHEDULED` status — it appears in **Execution History** with a **Scheduled** badge and the future timestamp.
 
 ## How it works
 
@@ -45,25 +45,24 @@ While a row is still in `SCHEDULED` status (i.e. before the promoter has flipped
 
 ```bash
 curl -X POST -H "Authorization: Bearer $TOKEN" \
-  "$BIFROST_URL/api/executions/{execution_id}/cancel"
+  "$BIFROST_URL/api/workflows/executions/{execution_id}/cancel"
 ```
 
 ![Cancel option on a scheduled execution](../../../../../assets/public-docs/workflows/scheduled-execution-cancel.png)
 
 The cancel endpoint uses a status-guarded UPDATE: it only succeeds if the row is still `SCHEDULED`. If the promoter beat you to it (the row is already `PENDING` or `RUNNING`), you get **409 Conflict** back with the current status. Cancelling a `RUNNING` execution is a separate feature and is **not** what this endpoint does.
 
-**Authorization:** the original submitter or a platform admin can cancel. Org-scoped rows must match the caller's org.
+**Authorization:** you must have access to the execution's organization. Within it, you can cancel your own runs, including runs you started as another user. Cancelling someone else's run requires `executions.readwrite.all` for that organization.
 
 ## Schedule from the API
 
-The same `/api/workflows/{id}/execute` endpoint that runs a workflow now also accepts a `schedule` payload:
+The same `/api/workflows/execute` endpoint that runs a workflow also accepts top-level `delay_seconds` or `scheduled_at` fields:
 
 ```json
 {
-  "input": { "ticket_id": "T-123" },
-  "schedule": {
-    "delay_seconds": 3600
-  }
+  "workflow_id": "<workflow-id>",
+  "input_data": { "ticket_id": "T-123" },
+  "delay_seconds": 3600
 }
 ```
 
@@ -71,14 +70,13 @@ Or with an absolute time:
 
 ```json
 {
-  "input": { "ticket_id": "T-123" },
-  "schedule": {
-    "scheduled_at": "2026-12-31T17:00:00Z"
-  }
+  "workflow_id": "<workflow-id>",
+  "input_data": { "ticket_id": "T-123" },
+  "scheduled_at": "2026-12-31T17:00:00Z"
 }
 ```
 
-Pick exactly one of `delay_seconds` (positive int, capped at 1 year) or `scheduled_at` (ISO-8601 UTC). The response is the created execution row in `SCHEDULED` status.
+Pick exactly one of `delay_seconds` (integer from 1 to 31,536,000 seconds) or `scheduled_at` (timezone-aware ISO-8601 timestamp). The response includes the execution ID and a `Scheduled` status.
 
 ## Differences from cron schedules
 
@@ -86,7 +84,7 @@ Pick exactly one of `delay_seconds` (positive int, capped at 1 year) or `schedul
 |---|---|---|
 | **Fires** | Once | Repeatedly |
 | **Defined where** | Per submission (UI / API) | On the schedule event source in the UI / API |
-| **Cancellable per occurrence** | Yes — `/api/executions/{id}/cancel` | No (disable the schedule entirely) |
+| **Cancellable per occurrence** | Yes — `/api/workflows/executions/{id}/cancel` | No (disable the schedule entirely) |
 | **Status** | `SCHEDULED` → `PENDING` → … | `PENDING` → … (no `SCHEDULED` step) |
 | **Visible in Execution History** | Yes, with the **Scheduled** badge before it fires | Each run appears as a normal execution at fire time |
 
@@ -97,7 +95,7 @@ If you want a cron-style recurring run, see [Scheduled Workflows](/docs/how-to-g
 - **Restarts are fine.** `SCHEDULED` rows live in Postgres, not in memory. Restarting the API or worker pods doesn't lose them.
 - **Time zone:** the API stores `scheduled_at` as UTC. The UI's `Tomorrow 9 AM` quick-pick computes 9 AM in your browser's local clock and converts to UTC at submit time.
 - **Granularity:** the promoter polls every 60 seconds. Don't rely on second-level precision.
-- **No retroactive runs.** If `scheduled_at` is already in the past at submit time, the API rejects with 400. (The UI prevents this with the **Time is in the past** error.)
+- **No retroactive runs.** If `scheduled_at` is already in the past at submit time, the API rejects with 422. (The UI shows the **Time is in the past** error.)
 
 ## See also
 

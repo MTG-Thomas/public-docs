@@ -15,7 +15,7 @@ Webhook event sources support HMAC-SHA256 signature verification. When a webhook
 
    ![HMAC Settings](../../../../../assets/public-docs/events/hmac-settings.png)
 
-2. Set the shared **Webhook Secret**, the **Signature Header** name (e.g. `X-Hub-Signature-256`), and a **Signature Prefix** if your provider uses one (e.g. `sha256=`).
+2. Set the shared **Webhook Secret** and the **Signature Header** name (e.g. `X-Hub-Signature-256`). The header defaults to `X-Signature-256` and the **Signature Prefix** defaults to `sha256=`; the prefix is stripped only when the signature actually starts with it, so a bare digest verifies with the default prefix still set.
 
 3. Save. Subsequent inbound requests must carry a valid HMAC signature in the configured header, or they are rejected with `401`.
 
@@ -23,11 +23,11 @@ Webhook event sources support HMAC-SHA256 signature verification. When a webhook
 
 | Field | Description | Example |
 |-------|-------------|---------|
-| **Webhook Secret** | Shared secret used as the HMAC key | `whsec_abc123...` |
-| **Signature Header** | Header carrying the signature | `X-Hub-Signature-256` |
-| **Signature Prefix** | Stripped before comparison | `sha256=` |
-| **Event Type Header** | Header carrying the event type (optional) | `X-Event-Type` |
-| **Event Type Field** | Body field carrying the event type (optional) | `event` |
+| **Webhook Secret** | Shared secret used as the HMAC key | Your provider's signing secret |
+| **Signature Header** | Header carrying the signature (default: `X-Signature-256`) | `X-Hub-Signature-256` |
+| **Signature Prefix** | Stripped before comparison (default: `sha256=`); the digest may be hex or base64 | `sha256=` |
+| **Event Type Header** | Header carrying the event type (optional) | `X-GitHub-Event` |
+| **Event Type Field** | Body field carrying the event type (optional); takes precedence over the header if both are set | `type` |
 
 <Aside type="tip">
 Each field has a UI tooltip (ⓘ) explaining its purpose. The webhook secret is stored masked and never displayed after saving.

@@ -20,21 +20,23 @@ Bifrost can generate Python SDKs from OpenAPI specs that:
 
 <Steps>
 
-1. Open your integration in **Settings** > **Integrations**
+1. Open your integration in **Data** > **Integrations**
 
 2. Click **Generate SDK**
 
 3. Enter the **OpenAPI Spec URL** (JSON or YAML)
 
 4. Select **Authentication Type**:
-   - OAuth (uses integration OAuth tokens)
-   - API Key (uses config value)
-   - Basic Auth (uses config values)
-   - Bearer Token (uses config value)
+   - Bearer Token
+   - API Key (custom header)
+   - Basic Auth
+   - OAuth (only shown when the integration has a configured OAuth provider)
 
-5. Click **Generate**
+5. Enter the required **Base URL**, plus the credentials for the selected authentication type (OAuth requires no extra credential fields and uses the existing provider). Optionally enter a **Module Name**; if omitted, it defaults to the API title from the spec.
 
-6. SDK is created in your workspace at `modules/{name}.py`
+6. Click **Generate SDK**
+
+7. SDK is created in your workspace at `modules/{name}.py`
 
 </Steps>
 
@@ -56,39 +58,19 @@ async def fetch_data():
 
 ### OAuth
 
-Uses OAuth tokens from the integration:
-
-```python
-# Generated SDK fetches token from integration.oauth.access_token
-result = await api.get_users()
-```
+Uses the integration's OAuth `access_token`, sent as `Authorization: Bearer {access_token}`.
 
 ### API Key
 
-Uses `api_key` from integration config:
-
-```python
-# Generated SDK adds header: X-API-Key: {config.api_key}
-result = await api.get_users()
-```
+Uses `api_key` from integration config, sent in the header named by `header_name` (the dialog defaults this to `x-api-key`).
 
 ### Bearer Token
 
-Uses `token` from integration config:
-
-```python
-# Generated SDK adds header: Authorization: Bearer {config.token}
-result = await api.get_users()
-```
+Uses `token` from integration config, sent as `Authorization: Bearer {token}`.
 
 ### Basic Auth
 
-Uses `username` and `password` from integration config:
-
-```python
-# Generated SDK uses HTTP Basic auth
-result = await api.get_users()
-```
+Uses `username` and `password` from integration config, sent as HTTP Basic auth.
 
 ## Response Access
 
@@ -106,17 +88,18 @@ print(result["data"]["user"]["name"])
 
 Generated SDKs include automatic retry:
 
-- Retries on 429 (rate limit) and 5xx errors
-- Exponential backoff with jitter
-- Respects `Retry-After` headers
-- Configurable max retries
+- Retries on 429, 500, 502, 503, and 504
+- Exponential backoff (no jitter)
+- Respects `Retry-After` headers on 429 responses
+- Configurable max retries (default 3)
 
 ## Generated Code Structure
 
 ```python
 # modules/example_api.py
 
-# Data models from OpenAPI schemas
+# Data models from OpenAPI schemas, as dataclasses
+@dataclass
 class User:
     id: str
     name: str
@@ -126,37 +109,36 @@ class User:
     def from_dict(cls, data: dict) -> "User":
         ...
 
-# Internal HTTP client
+# Internal synchronous HTTP client using requests.Session
 class _ExampleApiClient:
-    def __init__(self, base_url: str, session: httpx.AsyncClient):
+    def __init__(self, base_url: str, session: requests.Session):
         ...
 
-    async def list_users(self) -> list[User]:
+    def list_users(self) -> list[User]:
         ...
 
 # Lazy client that auto-initializes from integration
-_lazy_client = _LazyClient()
+_lazy = _LazyClient()
 
-# Module-level functions
-async def list_users() -> list[User]:
-    return await _lazy_client.list_users()
+# Module-level access is proxied through _lazy, so generated methods
+# are awaited at module level even though the internal client is synchronous.
 ```
 
 ## Requirements
 
 The OpenAPI spec should include:
 
-- `servers[0].url` - Base URL (or configured in integration)
 - `paths` - Endpoint definitions
 - `components.schemas` - Data models (optional)
-- `security` - Authentication requirements (optional)
+
+The base URL is entered in the dialog and saved to the integration config; for non-OAuth types, the authentication credentials are also entered and saved there. For OAuth, only the base URL is saved and authentication uses the existing provider. The base URL and authentication are not taken from the spec's `servers` or `security` fields.
 
 ## Regenerating SDKs
 
 To update an SDK after spec changes:
 
 1. Open the integration
-2. Click **Regenerate SDK**
+2. Click **Generate SDK** again
 3. The module file is overwritten with new code
 
 <Aside type="caution">
