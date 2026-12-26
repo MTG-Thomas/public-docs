@@ -29,7 +29,7 @@ policies:
       eq: [{ row: created_by }, { user: user_id }]
 ```
 
-Why it works: `created_by` is set by the platform on insert (column-mapped, not user-supplied), so a user can't lie about ownership.
+Why it works: `created_by` defaults to the caller's user ID on insert. It can be supplied by the caller only with the `tableattribution.readwrite` permission in the table's organization, so ordinary users can't lie about ownership.
 
 ## Recipe 2: Role-gated read
 
@@ -96,7 +96,7 @@ policies:
         - neq: [{ row: status }, "closed"]
 ```
 
-Why it works: `update` is gated against the **pre-image**, so once the stored row has `status = "closed"`, no further updates pass.
+Why it works: `update` must pass on **both** the pre-image and the post-image, so owners can't edit a closed row. They also can't close a row themselves, because the updated row would fail the check. Platform admins can do both through `admin_bypass`.
 
 ## Recipe 5: Read for everyone
 
@@ -146,8 +146,8 @@ A `when` clause is a small AST built from these nodes.
 
 | Node                        | Resolves to                                                                                                              |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `{ row: <field> }`          | A field on the row's data, or a column-mapped field: `id`, `created_by`, `updated_by`, `created_at`, `updated_at`, `table_id` |
-| `{ user: <field> }`         | A field on the requester. Allowed: `user_id`, `email`, `organization_id`, `is_platform_admin`, `role_ids`, `role_names`     |
+| `{ row: <field> }`          | Any non-empty field name: a field on the row's data, or a column-mapped field: `id`, `created_by`, `updated_by`, `created_at`, `updated_at`, `table_id` |
+| `{ user: <field> }`         | A field on the requester. Allowed: `user_id`, `email`, `organization_id`, `is_platform_admin`, `is_provider_org`, `is_external`, `role_ids`, `role_names` |
 | `{ claims: <name> }`        | A server-resolved custom claim; accepted on the right side of `in`                                                        |
 | `{ call: <fn>, args: [..] }`| A function call. Currently only `has_role` is registered                                                                  |
 
@@ -161,7 +161,7 @@ Literal values are scalars (string, number, boolean) or `null`-via-`is_null`.
 | `lt`, `lte`, `gt`, `gte`          | `[a, b]`                           | Numeric / string comparison; missing fields evaluate as false                                  |
 | `and`, `or`                       | `[expr, expr, ...]` (2+ items)     | Logical composition                                                                            |
 | `not`                             | `<expr>` (single, not a list)      | Negation                                                                                       |
-| `in`                              | `[operand, [v1, v2, ...]]`         | Membership in a literal scalar list                                                            |
+| `in`                              | `[operand, [v1, v2, ...]]` or `[operand, { claims: <name> }]` | Membership in a non-empty literal scalar list, or in a server-resolved claim list on the right side |
 | `is_null`                         | `<operand>` (single)               | True when the operand resolves to `null`                                                       |
 | `{ call: <fn>, args: [..] }`      | n/a                                | Currently `has_role` (single string arg)                                                       |
 
@@ -172,7 +172,7 @@ valid — it must be `{ call: has_role, args: ["support"] }`.
 
 ## Common pitfalls
 
-- **`update` checks the OLD row.** A user can't lock themselves out of a row by mutating it — the policy resolves against the pre-image. To prevent edits past a certain state, gate `update` on the pre-image (Recipe 4).
+- **`update` checks both the OLD and the NEW row.** The policy must pass on the pre-image and on the merged post-image, so mutating a row into a value the caller could not write is denied. To prevent edits past a certain state, gate `update` on both images (Recipe 4).
 - **Global tables have no implicit org filter.** If you want cross-org isolation, you MUST add the `eq` clause on `organization_id` (Recipe 3). A missing rule means every user on the platform sees every row.
 - **`eq` and `neq` reject literal `null`.** SQL and the Python evaluator disagree on `NULL = NULL`, so the validator forces you to use `is_null` instead. The validator will reject the policy at create time if you try.
 - **Removing a rule cannot revoke an existing grant.** Rules compose with OR. If a row is currently visible because of rule A, deleting rule A removes that grant, but if rule B also matches, the row stays visible. There's no "deny" rule type.

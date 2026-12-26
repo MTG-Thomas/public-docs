@@ -27,9 +27,10 @@ Above the tabs, the **Insert template ▾** dropdown appends a starter policy: `
 
 ## Reference panel
 
-Click **Reference** (top-right of the editor) for a side panel covering:
+Click the **Policy reference** icon button in the editor toolbar for a side panel covering:
 
-- **USER fields** — every value `{ user: ... }` accepts (`user_id`, `email`, `organization_id`, `is_platform_admin`, `role_ids`, `role_names`).
+- **USER fields** — every value `{ user: ... }` accepts (`user_id`, `email`, `organization_id`, `is_platform_admin`, `is_provider_org`, `is_external`, `role_ids`, `role_names`).
+- **Authorities** — the `platform_admin` authority expression.
 - **ROW fields** — column names plus the `data.<path>` form for JSONB.
 - **Operators** — `eq`, `neq`, `lt`/`lte`/`gt`/`gte`, `in`, `is_null`, `and`, `or`, `not`, `call`.
 - **Functions** — currently `has_role`.
@@ -44,7 +45,7 @@ As you type, valid documents are sent to the server's validator (debounced ~300m
 $.policies[0].when.eq[1]: eq does not accept null literals (NULL semantics differ between evaluator and SQL pushdown); use is_null instead
 ```
 
-The validation endpoint runs the same Pydantic validator the create / update endpoints use, so a passing preview means the server will also accept the document on save. Invalid drafts can be saved by leaving the buffer in a parse-error state — the **Insert template** action and **Add policy** are disabled while a parse error is unresolved, so you don't accidentally clobber a half-written draft.
+The validation endpoint runs the same Pydantic validator the create / update endpoints use, so a passing preview means the server will also accept the document on save. A draft with a parse error cannot be saved — the **Update** / **Create** button is disabled until the buffer parses. The **Insert template** and **Insert reference** actions are also disabled while a parse error is unresolved, so you don't accidentally clobber a half-written draft.
 
 ## Saving
 
