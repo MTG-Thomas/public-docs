@@ -5,14 +5,14 @@ description: Ship a Solution workspace to an install with bifrost solution deplo
 
 import { Steps, Aside } from "@astrojs/starlight/components";
 
-`bifrost solution deploy` reads the `bifrost.solution.yaml` descriptor in the current workspace, bundles its source plus `.bifrost/*.yaml` manifest, and full-replaces the matching install. It is non-interactive: the whole bundle applies in one POST.
+`bifrost solution deploy` reads the `bifrost.solution.yaml` descriptor in the current workspace, bundles its source plus `.bifrost/*.yaml` manifest, and full-replaces the matching install. The CLI uploads the bundle, then waits for the deploy job to succeed or fail.
 
 ## Prerequisites
 
 - A Solution workspace (a directory with `bifrost.solution.yaml`, created by `bifrost solution init`).
 - Authenticated against the target environment (`bifrost login`).
 
-## Deploy into your own org
+## Deploy without a scope flag
 
 <Steps>
 
@@ -24,13 +24,12 @@ import { Steps, Aside } from "@astrojs/starlight/components";
 
     (`bifrost deploy` is the top-level alias.)
 
-2. With no `--org`/`--global` flag, the install resolves to your **own org**. The command creates the install if none exists, then full-replaces it.
+2. With no `--org`/`--global` flag, deploy targets the workspace binding's install id if the workspace is bound, otherwise the descriptor slug. The slug is matched across every install you can see, not only your own org's. If it matches more than one, deploy stops and asks for `--solution`. If it matches none, deploy asks you to choose where to create the install with `--org` or `--global`.
 
-3. Read the summary — it reports entities upserted, deleted, and any roles auto-created (empty; assign members to grant access):
+3. On success, the CLI reports:
 
     ```
-    Deployed install <id>: 3 workflow(s), 1 app(s) upserted, 0 deleted.
-      Auto-created 1 new role(s): Approvers (empty — assign members to grant access).
+    Deploy complete: solution <id>.
     ```
 
 </Steps>
@@ -55,7 +54,7 @@ import { Steps, Aside } from "@astrojs/starlight/components";
 
 </Steps>
 
-<Aside type="note">Each org's install of a slug is independent. Omitting the flag deploys into your own org — it is never a global deploy. `--org` and `--global` are mutually exclusive.</Aside>
+<Aside type="note">Each org's install of a slug is independent. Omitting `--org`/`--global` does not choose a scope — it resolves an existing install by binding id or slug (see above). `--org` and `--global` are mutually exclusive.</Aside>
 
 ## Disambiguate when more than one install matches
 
@@ -67,7 +66,7 @@ bifrost solution deploy --solution <install-id>
 
 ## Apply a downgrade
 
-Deploy 409-blocks when the bundle version is older than the installed version. Override deliberately:
+Deploy fails when the bundle version is older than the installed version. Override deliberately:
 
 ```bash
 bifrost solution deploy --force
@@ -84,13 +83,13 @@ Capturing loose `_repo/` entities into an install (`bifrost solution capture`) i
 1. Capture into the install (run this **last** among your authoring steps):
 
     ```bash
-    bifrost solution capture <install-id> --workflow my-flow --table my-table
+    bifrost solution capture <install-id> --workflow my-flow --table my-table --yes
     ```
 
 2. Pull the captured entities into the local `.bifrost/` manifest (this never touches `apps/` or source code):
 
     ```bash
-    bifrost solution pull
+    bifrost solution pull-manifests
     ```
 
 3. Deploy. The pulled entities are now in source, so the guard clears:
@@ -101,4 +100,4 @@ Capturing loose `_repo/` entities into an install (`bifrost solution capture`) i
 
 </Steps>
 
-<Aside type="caution">Always `pull` after any `capture` and before the next `deploy`. Skipping the pull triggers a 409: `<n> entity(ies) were captured into this solution but are not in your source manifest`. Deploying after a fresh capture without pulling would otherwise delete the captured entities.</Aside>
+<Aside type="caution">Always `pull-manifests` after any `capture` and before the next `deploy`. Skipping the pull triggers a 409: `<n> entity(ies) were captured into this solution but are not in your source manifest`. Deploying after a fresh capture without pulling would otherwise delete the captured entities.</Aside>

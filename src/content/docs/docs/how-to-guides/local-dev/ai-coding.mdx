@@ -26,7 +26,8 @@ The fastest path if you use Claude Code. The Bifrost plugin installs the public 
 - `/bifrost:build` — create and debug workflows, forms, agents, and apps with the CLI and MCP.
 - `/bifrost:setup` — install the CLI, authenticate, and configure MCP on a fresh machine.
 - `/bifrost:copilot-cowork-package` — package a Bifrost agent as a Microsoft 365 Copilot Cowork plugin.
-- `/bifrost:migrate` — move a legacy v1 inline app and its backing entities into an installable v2 Solution.
+- `/bifrost:migrate` — move a legacy v1 inline app into an independent v2 App or an installable v2 Solution.
+- `/bifrost:rewst-migration` — migrate Rewst automation to Bifrost.
 
 ### Install the plugin
 
@@ -43,7 +44,7 @@ To pull the latest content later, run `/plugin marketplace update bifrost` — o
 
 ## 2. Codex with the Bifrost plugin
 
-Codex can install the same public Bifrost plugin from GitHub. This gives Codex the same public skill set as Claude Code: `build`, `setup`, `copilot-cowork-package`, and `migrate`.
+Codex can install the same public Bifrost plugin from GitHub. This gives Codex the same public skill set as Claude Code: `build`, `setup`, `copilot-cowork-package`, `migrate`, and `rewst-migration`.
 
 Inside Codex, run:
 
@@ -70,15 +71,15 @@ bifrost skill update --ref v1.4.2    # pin to a specific release
 bifrost skill remove bifrost-build   # uninstall a skill from both locations
 ```
 
-`bifrost skill update` only installs the publicly-distributed skills (`bifrost-build`, `bifrost-setup`, `bifrost-copilot-cowork-package`, `bifrost-migrate`) — internal maintainer skills stay in the repo. Re-run it whenever you want the latest content; there's no auto-update, by design.
+`bifrost skill update` only installs the publicly-distributed skills (`bifrost-build`, `bifrost-setup`, `bifrost-copilot-cowork-package`, `bifrost-migrate`, `bifrost-rewst-migration`) — internal maintainer skills stay in the repo. Re-run it whenever you want the latest content; there's no auto-update, by design.
 
 ### Migrating from a hand-copied skill
 
 Earlier versions of the `bifrost:build` skill were distributed by cloning the bifrost repo and copying `.claude/skills/bifrost-build/` into your project. If you set things up that way, remove the local copy before installing via the plugin or `bifrost skill update` so the two don't drift:
 
 ```bash
-rm -rf .claude/skills/bifrost-build .claude/skills/bifrost-setup .claude/skills/bifrost-copilot-cowork-package .claude/skills/bifrost-migrate
-rm -rf .agents/skills/bifrost-build .agents/skills/bifrost-setup .agents/skills/bifrost-copilot-cowork-package .agents/skills/bifrost-migrate
+rm -rf .claude/skills/bifrost-build .claude/skills/bifrost-setup .claude/skills/bifrost-copilot-cowork-package .claude/skills/bifrost-migrate .claude/skills/bifrost-rewst-migration
+rm -rf .agents/skills/bifrost-build .agents/skills/bifrost-setup .agents/skills/bifrost-copilot-cowork-package .agents/skills/bifrost-migrate .agents/skills/bifrost-rewst-migration
 ```
 
 Then run the plugin install or `bifrost skill update` and you're current.

@@ -194,7 +194,7 @@ Solutions are the install-scoped, lifecycle-aware way to develop, package, deplo
 | `bifrost solution start [app-slug]` | Run the app and local workflows behind one development origin. | `bifrost solution start portal` |
 | `bifrost solution sdk update [path] [--app <slug>]` | Re-download and reinstall the app's vendored Bifrost SDK. | `bifrost solution sdk update --app portal` |
 | `bifrost solution capture <install> ...` | Adopt selected loose entities into the Solution install. | `bifrost solution capture onboarding --workflow intake` |
-| `bifrost solution pull` | Pull captured entities into the local manifest before the next deploy. | `bifrost solution pull` |
+| `bifrost solution pull-manifests` | Pull captured entities into the local manifest before the next deploy. | `bifrost solution pull-manifests` |
 | `bifrost solution deploy` | Build and full-replace the bound install from the workspace. | `bifrost solution deploy` |
 | `bifrost solution export <ref> --out <zip>` | Export a Solution package or optional encrypted full backup. | `bifrost solution export onboarding --out onboarding.zip` |
 | `bifrost solution install <zip>` | Install a packaged Solution. | `bifrost solution install onboarding.zip` |

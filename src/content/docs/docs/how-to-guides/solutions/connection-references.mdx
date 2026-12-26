@@ -1,17 +1,17 @@
 ---
 title: Set Up a Solution's Connections
-description: Satisfy a solution's declared integration and config needs after install using the README, the Setup Required signal, and the Setup wizard.
+description: Satisfy a solution's declared integration and config needs after install using the README, the Incomplete badge, and the Setup wizard.
 ---
 
 import { Aside, Steps } from "@astrojs/starlight/components";
 
 ## Read the solution's README first
 
-The README tab is the install page's first tab. It carries the solution author's setup notes — which integrations to connect, what each config value is for, and any one-time steps.
+The README is rendered in the install page's first tab, **Overview**. It carries the solution author's setup notes — which integrations to connect, what each config value is for, and any one-time steps.
 
 <Steps>
 
-1. Open the install from **Solutions** and stay on the **README** tab.
+1. Open the install from **Solutions** and stay on the **Overview** tab.
 
 2. Follow the author's instructions before opening the Setup wizard.
 
@@ -20,18 +20,18 @@ The README tab is the install page's first tab. It carries the solution author's
 ![A solution install's Overview tab, showing the rendered README alongside an at-a-glance summary of the workflows, apps, forms, and configs it deploys.](../../../../../assets/public-docs/solutions/detail-overview.png)
 
 <Aside type="note">
-The README is owned by the source for a git-connected install and is refreshed on every pull. You can only edit it directly on a disconnected install.
+The README is shown read-only on the install page. Change it in the solution's source and redeploy or pull the updated version.
 </Aside>
 
-## Check the Setup Required signal
+## Check for the Incomplete badge
 
-An install shows a **Setup Required** indicator whenever a required config value is unset, a declared integration does not yet exist, or a protected workflow endpoint does not have a generated key. The install still completes — unmet setup needs are flagged, not blocking.
+An install shows an **Incomplete** badge whenever setup is not complete — a required config value is unset, a declared integration does not yet exist, or an active, endpoint-enabled, non-public workflow endpoint does not have a generated key. The install still completes — unmet setup needs are flagged, not blocking.
 
 <Steps>
 
-1. Open the install. A **Setup Required** warning and a **Continue Setup** button appear when anything is unmet.
+1. Open the install. The **Incomplete** badge and a **Continue Setup** button appear when setup is not complete. A banner counting unset required configs appears only when a required config value is unset.
 
-2. Click **Continue Setup** to launch the Setup wizard.
+2. Click **Continue Setup** to open the **Configuration** tab, where the Setup wizard lives.
 
 </Steps>
 
@@ -43,19 +43,19 @@ The wizard lists every declared requirement paired with whether it is satisfied.
 
 - **Config** — a config value the solution reads. Required configs gate completion.
 - **Connection** — an integration the solution calls via `integrations.get("...")`. The need is satisfied once an integration with that name exists.
-- **Endpoint key** — an API key generated for a non-public workflow endpoint. Public endpoints do not require one.
+- **Endpoint key** — an API key generated for an active, endpoint-enabled, non-public workflow endpoint. Public endpoints do not require one.
 
 <Steps>
 
-1. Open the wizard from **Continue Setup**. Each unmet item is shown with its key, type, and the author's description.
+1. Open the wizard from **Continue Setup**. It walks through one category at a time — Configuration, then Connections, then Endpoint keys — showing each item's name, type, and status. Config items also carry the author's description.
 
 2. For each unset **config** item, enter the value. Required items are marked; setup is not complete until every required config is set.
 
-3. For each **connection** item, create or connect the named integration in **Settings → Integrations**, then return to the wizard — the item flips to satisfied once the integration exists.
+3. For each **connection** item, use its **Set up integration** link to create or connect the named integration, then return to the wizard — the item is satisfied once the integration exists.
 
 4. Generate a key for each protected workflow endpoint. Store the displayed secret immediately; it is shown only once.
 
-5. When every required config is set, every declared integration exists, and every protected endpoint has a key, the wizard reports setup complete and the **Setup Required** signal clears.
+5. When every required config is set, every declared integration exists, and every protected endpoint has a key, the wizard reports setup complete and the **Incomplete** badge clears.
 
 </Steps>
 
@@ -67,8 +67,8 @@ OAuth is **warn-only**. A connection item is satisfied as soon as the named inte
 
 ## Updating connections later
 
-Solution-managed entities are read-only in the target environment. Config *values*, integration connections, and generated endpoint keys are install-owned and can be maintained through the Setup wizard and **Settings → Integrations**. Their declarations change only when the author re-deploys or the install auto-pulls a new version.
+Solution-managed entities are read-only in the target environment. Config *values*, integration connections, and generated endpoint keys are install-owned and can be maintained through the Setup wizard and the **Integrations** page. Their declarations change only when the author re-deploys or the install auto-pulls a new version.
 
 <Aside type="tip">
-For authors: connection and config needs are not declared by hand. `bifrost solution capture` and `bifrost solution deploy` statically scan workflow source for `integrations.get("...")` and config reads, serialize secret-scrubbed declarations into the bundle, and pre-create empty integration shells on deploy. That is what the operator's Setup wizard reads back.
+For authors: when a solution is exported, the bundle carries the connection declarations already saved for the install. If none are saved yet, the export scans workflow source for `integrations.get("...")` references and builds secret-scrubbed templates. Deploy pre-creates empty integration shells from the declared connections in the bundle. That is what the operator's Setup wizard reads back.
 </Aside>

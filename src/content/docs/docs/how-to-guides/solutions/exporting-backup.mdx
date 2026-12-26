@@ -8,7 +8,7 @@ import { Steps, Aside } from "@astrojs/starlight/components";
 `bifrost solution export <ref>` downloads an installed Solution as a workspace zip. Two modes:
 
 - **`shareable`** (default) — code, app source, and schema (workflows, tables, forms, agents, config and connection declarations). No secret values, no table data, no password. Safe to commit or hand to someone else to install.
-- **`full`** — everything in `shareable` plus a Fernet-encrypted `.bifrost/secrets.enc` blob carrying the install's config values (and table data). `--password` is required; the password encrypts the blob.
+- **`full`** — everything in `shareable` plus a Fernet-encrypted `.bifrost/secrets.enc` blob carrying the install's config values. Add `--include-data` to also include table row data in that blob, and solution-owned file payload bytes as separate Fernet-encrypted ZIP members under `.bifrost/file-payloads/` (only sidecar metadata goes in the blob). `--password` is required; the password encrypts the blob.
 
 A `shareable` zip installs with `bifrost solution install <zip>`. A `full` backup restores with `bifrost solution install <zip> --password <password>`.
 
@@ -19,7 +19,7 @@ A `shareable` zip installs with `bifrost solution install <zip>`. A `full` backu
 1. Authenticate against the environment that holds the install:
 
    ```bash
-   bifrost login --url <api-url> --email you@example.com
+   bifrost login --url <api-url>
    ```
 
 2. Export by slug or install UUID:
@@ -41,7 +41,7 @@ A `shareable` zip installs with `bifrost solution install <zip>`. A `full` backu
 1. Run the export with `--mode full` and a password:
 
    ```bash
-   bifrost solution export my-solution --mode full --password '<password>' --out ./my-solution-backup.zip
+   bifrost solution export my-solution --mode full --password '<password>' --include-data --out ./my-solution-backup.zip
    ```
 
 2. Store the password separately — it is the only way to decrypt the secrets blob. The zip is useless on restore without it.
@@ -64,7 +64,7 @@ The password rides in the request body, not the URL, but it still appears in you
 
    Omit `--org` to install into your own org, or pass `--org <id|name>` / `--global` to target a different scope.
 
-2. If the server reports a 409 collision (a config value or table row already exists in the target), re-run with the matching override:
+2. If the install fails because a config value or table row already exists in the target, re-run with the matching override:
 
    ```bash
    # overwrite conflicting config values
@@ -83,16 +83,17 @@ The password rides in the request body, not the URL, but it still appears in you
 | Flag | Command | What it does |
 |------|---------|--------------|
 | `--mode shareable` | `export` | Code + schema only, no secrets, no password (default). |
-| `--mode full` | `export` | Adds the Fernet-encrypted secrets/data blob. Requires `--password`. |
+| `--mode full` | `export` | Adds the Fernet-encrypted secrets blob (config values). Requires `--password`. |
+| `--include-data` | `export` | Also include table row data in the encrypted blob, and solution-owned file payload bytes as separate Fernet-encrypted ZIP members under `.bifrost/file-payloads/` (only sidecar metadata goes in the blob). Requires `--mode full`. |
 | `--password` | `export` | Encrypts the secrets blob. Required for `--mode full`. |
 | `--out <path>` | `export` | Output zip path (default `<slug>-<version>.zip`). |
 | `--password` | `install` | Decrypts a full-backup zip's secrets blob. A wrong password returns 422. |
-| `--replace-secrets` | `install` | Overwrite conflicting config values on a 409 collision. |
-| `--replace-data` | `install` | Overwrite conflicting table data on a 409 collision. |
+| `--replace-secrets` | `install` | Overwrite conflicting config values on a collision. |
+| `--replace-data` | `install` | Overwrite conflicting table data on a collision. |
 
 ## Notes
 
 - **`<ref>` is a slug or a UUID.** Slugs resolve through the installs list; pass the UUID directly to skip the lookup.
 - **The export reflects current ownership.** It rebuilds from what the install owns right now, so an export always captures the live state, not a snapshot from deploy time.
 - **`shareable` carries no secrets.** Config values declared by the Solution are present as declarations only — operators supply values at install time via the Setup wizard or `--set KEY=VALUE`.
-- **Table data only travels in a `full` backup.** It is part of the encrypted blob, never in a `shareable` zip.
+- **Table data only travels in a `full` backup with `--include-data`.** It is part of the encrypted blob, never in a `shareable` zip.

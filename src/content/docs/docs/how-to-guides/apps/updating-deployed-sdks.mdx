@@ -21,7 +21,7 @@ Apps that use server-delivered SDKs receive compatible SDK fixes on reload witho
 
 <Steps>
 
-1. Open **Apps** as a platform administrator. Apps built with an older SDK show **SDK update available**; deployments without recorded SDK provenance show **SDK unknown**.
+1. Open **Apps** as a platform administrator. Apps that can move to a newer compatible SDK show **SDK update available**; Apps whose SDK version is no longer supported show **SDK update required**. Deployments without recorded SDK provenance show **SDK unknown**.
 
 2. Choose **Update SDK** from one App's actions menu, click **Update all SDKs**, or click **Select** to update a subset.
 
@@ -51,8 +51,8 @@ bifrost apps sdk update --all
 From a bound Solution workspace, inspect or rebuild the deployed install's Apps:
 
 ```bash
-bifrost solution sdk deployed-status
-bifrost solution sdk deployed-update
+bifrost solution sdk deployed-status <solution>
+bifrost solution sdk deployed-update <solution>
 ```
 
 `bifrost solution sdk update` is different: it refreshes the SDK installed in the local development workspace.
@@ -67,6 +67,7 @@ An App can be rebuilt only when Bifrost retained suitable deployment source. **S
 | --- | --- |
 | **SDK current** | The active App uses the SDK bytes shipped by this Bifrost instance. |
 | **SDK update available** | A different SDK is available and retained source can be rebuilt. |
+| **SDK update required** | The deployed SDK version is no longer supported. Rebuild the App. |
 | **SDK unknown** | The deployment predates SDK provenance or its SDK metadata is incomplete. Rebuild it when source is available. |
 | **Source unavailable** | An SDK-only rebuild needs source. The supported current deployment remains usable; redeploy from source when you want to update its SDK. |
 
