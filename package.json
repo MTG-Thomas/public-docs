@@ -36,6 +36,7 @@
   "private": true,
   "description": "Public product documentation for Bifrost",
   "overrides": {
-    "postcss-selector-parser": "^6.1.5"
+    "postcss-selector-parser": "^6.1.5",
+    "semver": "^7.8.6"
   }
 }
